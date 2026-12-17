@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import { CapsuleCollider, RigidBody, useRapier, useBeforePhysicsStep, type RapierRigidBody, type RapierCollider } from '@react-three/rapier';
+import * as THREE from 'three';
+import { cameraRelative, turnToward, GRAVITY, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from '@engine/movement';
+import { SPAWN } from '@engine/world';
+import { Character } from './Character';
+import { input, player, useUi } from '../store';
+
+const HALF = 0.5, RADIUS = 0.38;
+
+export function Player() {
+  const body = useRef<RapierRigidBody>(null);
+  const collider = useRef<RapierCollider>(null);
+  const visual = useRef<THREE.Group>(null);
+  const vy = useRef(0);
+  const gesture = useRef(0);
+  const controller = useRef<ReturnType<ReturnType<typeof useRapier>['world']['createCharacterController']> | null>(null);
+  const { world, rapier } = useRapier();
+  const camera = useThree((s) => s.camera);
+
+  useEffect(() => {
+    const c = world.createCharacterController(0.02);
+    c.enableAutostep(0.4, 0.2, true);
+    c.enableSnapToGround(0.3);
+    c.setApplyImpulsesToDynamicBodies(true);
+    c.setCharacterMass(70);
+    controller.current = c;
+    return () => { world.removeCharacterController(c); controller.current = null; };
+  }, [world]);
+
+  useBeforePhysicsStep(() => {
+    const c = controller.current, b = body.current, col = collider.current;
+    if (!c || !b || !col) return;
+    const dt = world.timestep;
+    const running = useUi.getState().running;
+    const dir = cameraRelative(input.x, input.y, input.yaw);
+    const amount = Math.min(1, Math.hypot(input.x, input.y));
+    const speed = running ? RUN_SPEED : WALK_SPEED;
+    if (input.jump && player.grounded) vy.current = JUMP_SPEED;
+    input.jump = false;
+    vy.current = Math.max(-25, vy.current + GRAVITY * dt);
+    c.computeColliderMovement(col, { x: dir.x * speed * dt, y: vy.current * dt, z: dir.z * speed * dt }, rapier.QueryFilterFlags.EXCLUDE_SENSORS);
+    const move = c.computedMovement();
+    player.grounded = c.computedGrounded();
+    if (player.grounded && vy.current < 0) vy.current = 0;
+    const p = b.translation();
+    const next = { x: p.x + move.x, y: p.y + move.y, z: p.z + move.z };
+    if (next.y < -10) Object.assign(next, { x: SPAWN[0], y: SPAWN[1], z: SPAWN[2] }); // falha técnica nunca pune o jogador
+    b.setNextKinematicTranslation(next);
+
+    if (amount > 0.05) player.heading = turnToward(player.heading, Math.atan2(dir.x, dir.z), dt * 12);
+    gesture.current = Math.max(0, gesture.current - dt);
+    player.anim = !player.grounded && Math.abs(vy.current) > 1 ? 'Jump_Idle'
+      : amount > 0.05 ? (running ? 'Running_A' : 'Walking_A')
+      : gesture.current > 0 ? 'Interact' : 'Idle';
+  });
+
+  const target = useRef(new THREE.Vector3());
+  useFrame(() => {
+    const b = body.current;
+    if (!b || !visual.current) return;
+    const p = b.translation();
+    Object.assign(player, { x: p.x, y: p.y, z: p.z });
+    visual.current.rotation.y = player.heading;
+    if (input.interact) { gesture.current = 0.9; }
+
+    // Câmera em terceira pessoa: órbita + raio contra obstáculos para não atravessar paredes.
+    target.current.lerp(new THREE.Vector3(p.x, p.y + 0.9, p.z), 0.35);
+    const cp = Math.cos(input.pitch);
+    const dir = { x: Math.sin(input.yaw) * cp, y: Math.sin(input.pitch), z: Math.cos(input.yaw) * cp };
+    const hit = world.castRay(new rapier.Ray(target.current, dir), input.distance, true,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS | rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, b);
+    const d = hit ? Math.max(1.2, hit.timeOfImpact - 0.25) : input.distance;
+    camera.position.set(target.current.x + dir.x * d, target.current.y + dir.y * d, target.current.z + dir.z * d);
+    camera.lookAt(target.current);
+  });
+
+  return (
+    <RigidBody ref={body} type="kinematicPosition" colliders={false} position={SPAWN} enabledRotations={[false, false, false]}>
+      <CapsuleCollider ref={collider} args={[HALF, RADIUS]} />
+      <group ref={visual} position={[0, -(HALF + RADIUS), 0]}>
+        <Character model="knight" getAnim={() => player.anim} />
+      </group>
+    </RigidBody>
+  );
+}

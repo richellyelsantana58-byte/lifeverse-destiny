@@ -1,0 +1,18 @@
+# Roteiro por fase
+| Fase | Tema | Situação |
+|---|---|---|
+| 1 | Arquitetura, estrutura, documentação | feita (repositório GitHub pendente de criação) |
+| 2 | Cidade, personagem, câmera, movimento | feita |
+| 3 | Física, colisões, animações, toque | feita; falta teste em Android real e medição de FPS |
+| 4 | Login, termos, privacidade, cookies, nascimento único | próxima |
+| 5 | Família, classes, poderes | pendente |
+| 6 | Economia e profissões | pendente |
+| 7 | Multiplayer | pendente |
+| 8 | NPCs e Consciência (IA) | pendente; IA tem custo por uso |
+| 9 | Morte permanente e legado | pendente |
+| 10 | Painel administrativo | pendente |
+| 11 | Segurança, otimização, testes | pendente |
+| 12 | Publicação | pendente |
+
+Otimização já feita: instanciamento, texturas 256 px, modelos quantizados, sombra única, modo leve.
+Ainda falta: LOD, carregamento por regiões, compressão meshopt/KTX2, divisão do pacote JavaScript.

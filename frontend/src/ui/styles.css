@@ -1,0 +1,32 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { width: 100%; height: 100%; overflow: hidden; background: #0d1433; color: #fff;
+  font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: rgba(16,20,44,.68); border: 1px solid rgba(255,255,255,.28); border-radius: 12px; cursor: pointer; touch-action: none; }
+button:disabled { opacity: .4; }
+.loading, .fatal { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #0d1433; z-index: 5; }
+.loading b { font-size: 22px; letter-spacing: 3px; }
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud button, .stick, .panel { pointer-events: auto; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px; }
+.badge { background: rgba(16,20,44,.68); border-radius: 12px; padding: 7px 11px; display: flex; flex-direction: column; font-size: 12px; }
+.badge b { letter-spacing: 2px; }
+nav { display: flex; gap: 6px; }
+nav button { width: 48px; height: 48px; font-size: 17px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+nav span { font-size: 9px; }
+.stick { position: absolute; left: 22px; bottom: 28px; width: 124px; height: 124px; border-radius: 50%; background: rgba(16,20,44,.4); border: 2px solid rgba(255,255,255,.35); display: grid; place-items: center; touch-action: none; }
+.stick i { width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.85); pointer-events: none; }
+.actions { position: absolute; right: 16px; bottom: 24px; display: grid; grid-template-columns: repeat(2, 72px); gap: 10px; justify-items: center; }
+.actions button { width: 72px; height: 72px; border-radius: 50%; font-size: 12px; }
+.actions .jump { grid-column: 2; }
+.actions .on { background: #d98a1f; }
+.prompt { position: absolute; left: 50%; bottom: 196px; transform: translateX(-50%); background: rgba(16,20,44,.8); padding: 7px 14px; border-radius: 20px; font-size: 13px; white-space: nowrap; }
+.dialog { position: absolute; left: 12px; right: 12px; bottom: 192px; max-width: 420px; margin: auto; background: rgba(16,20,44,.9); border: 1px solid #b79bff; border-radius: 14px; padding: 12px 14px; font-size: 14px; }
+.dialog b { color: #cbb6ff; font-size: 12px; }
+.panel { position: absolute; top: 68px; right: 10px; width: min(320px, calc(100% - 20px)); max-height: calc(100% - 90px); overflow-y: auto; touch-action: pan-y; background: rgba(16,20,44,.95); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; z-index: 2; }
+.panel header { display: flex; justify-content: space-between; align-items: center; }
+.panel header button { width: 34px; height: 34px; }
+.panel ul { list-style: none; } .panel li { display: flex; justify-content: space-between; }
+.panel small { opacity: .65; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; } .row button { padding: 8px 10px; }
+.map { width: 100%; max-height: 52vh; border-radius: 8px; }
+@media (max-height: 480px) { .stick { bottom: 12px; } .actions { bottom: 10px; grid-template-columns: repeat(3, 68px); } .actions button { width: 68px; height: 68px; } .actions .jump { grid-column: auto; } .dialog { bottom: 100px; left: 160px; right: 250px; } .prompt { bottom: 100px; } }
