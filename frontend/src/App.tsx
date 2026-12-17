@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
 import { Scene } from './game/Scene';
 import { Hud } from './ui/Hud';
+import { Rotate } from './ui/Rotate';
 import { useUi } from './store';
 
 class Boundary extends Component<{ children: ReactNode }, { error?: string }> {
@@ -28,6 +29,7 @@ export function App() {
       </Canvas>
       {!ready && <div className="loading"><b>LIFEVERSE: DESTINY</b><span>Carregando a Vila Aurora…</span></div>}
       <Hud />
+      <Rotate />
     </Boundary>
   );
 }

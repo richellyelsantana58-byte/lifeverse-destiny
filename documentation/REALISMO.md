@@ -1,0 +1,18 @@
+# Realismo, física e gráficos (pedido do proprietário em 17/12/2026)
+**Executar somente quando chegar a etapa de realismo e física.** O jogo é em paisagem (já aplicado).
+
+1. Gráficos: PBR, texturas em alta, normal/displacement/AO, reflexos, GI quando viável, sombras de alta resolução,
+   volumétricos, IBL, HDR/tone mapping, bloom, motion blur, profundidade de campo, anti-aliasing, céu e nuvens,
+   dia/noite, chuva, neblina, tempestades.
+2. Shaders: água, pele, cabelo, tecidos e armaduras, metal, madeira, pedra, concreto, vidro, superfícies molhadas
+   e poças, vegetação ao vento, fogo, fumaça, explosões, partículas.
+3. Física: massa, inércia, atrito, dano por queda, carregar objetos, destruição, ragdoll, impactos, cordas,
+   portas e articulações, veículos com suspensão, água; sem atravessamentos.
+4. Personagens: transições suaves, IK de mãos e pés, adaptação ao terreno, combate, expressões, roupas e cabelo
+   simulados, reações.
+5. Mundo: vegetação detalhada, interiores, iluminação de rua, rotinas de NPC, animais, trânsito, clima,
+   som posicional, pegadas, distância de visão ajustável, LOD.
+6. Perfis: ULTRA, ALTO, MÉDIO, BAIXO, PERSONALIZADO; resolução dinâmica, culling, carregamento por regiões,
+   ajuste automático. Nunca forçar ULTRA em aparelho incapaz.
+7. Multiplayer: validação no servidor, sincronia, interpolação e previsão, proteção contra trapaça.
+8. Regra: medir desempenho e fazer demonstração real antes; nada simulado; testar em Android e PC.
