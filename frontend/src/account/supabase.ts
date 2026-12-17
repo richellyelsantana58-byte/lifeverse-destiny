@@ -17,6 +17,7 @@ const MESSAGES: [RegExp, string][] = [
   [/not authorized/i, 'O envio de e-mail para este endereço ainda não está liberado.'],
   [/rate limit/i, 'Muitas tentativas. Aguarde um pouco e tente de novo.'],
   [/password/i, 'Senha recusada: use pelo menos 8 caracteres e evite senhas comuns.'],
+  [/ABATE_RAPIDO/, 'Abate muito rápido: o servidor ignorou este.'],
   [/TREINO_EM_ESPERA/, 'Descanse um pouco: o treino libera a cada 60 segundos.'],
   [/NASCIMENTO_JA_USADO/, 'Este e-mail já usou o seu único nascimento.'],
   [/fetch|network/i, 'Sem conexão. Verifique a internet.'],
@@ -25,7 +26,7 @@ export const friendly = (message: string) => MESSAGES.find(([re]) => re.test(mes
 
 export interface Character {
   id: string; first_name: string; surname: string; father_name: string | null; mother_name: string | null;
-  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string; appearance: unknown; char_class: ClassId | null; level: number; xp: number; siblings: { nome: string; idade_relativa: string }[];
+  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string; appearance: unknown; char_class: ClassId | null; level: number; xp: number; quests: Record<string, { n: number; done: boolean }>; siblings: { nome: string; idade_relativa: string }[];
   traits: { olhos: string; cabelo: string; personalidade: string; potencial_magico: number; afinidade: string; modelo: 'knight' | 'mage' | 'rogue' | 'barbarian' };
 }
 export const CLASS_LABEL: Record<string, string> = { miseravel: 'Miserável', pobre: 'Pobre', baixa: 'Classe baixa', media: 'Classe média',

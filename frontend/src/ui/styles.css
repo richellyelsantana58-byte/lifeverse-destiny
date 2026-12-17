@@ -95,3 +95,4 @@ dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom
 .actions button small { font-size: 9px; opacity: .7; } .actions .jump { grid-column: auto !important; }
 .actions .atk { background: linear-gradient(160deg, #d4243a, #7a1030); } .actions .skl { background: linear-gradient(160deg, #6b45d6, #2f1f78); } .actions .dod { background: linear-gradient(160deg, #2a6f9c, #123552); }
 .actions .skl::after, .actions .dod::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--cd, 0%); background: rgba(0,0,0,.6); pointer-events: none; }
+.quests { display: flex; flex-direction: column; gap: 4px; } .quests div { display: flex; flex-direction: column; background: rgba(255,255,255,.06); border-radius: 8px; padding: 5px 8px; } .quests .done { opacity: .6; }

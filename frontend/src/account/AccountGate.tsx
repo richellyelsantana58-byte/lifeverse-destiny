@@ -48,7 +48,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
     setError('');
     const { data, error } = await supabase.from('characters').select('*').maybeSingle();
     if (error) return setError(friendly(error.message));
-    if (data) useUi.getState().set({ character: data as Character }); else setNeedsBirth(true);
+    if (data) {
+      const inv = await supabase.from('inventory').select('item, qty');
+      useUi.getState().set({ character: data as Character, inventory: Object.fromEntries((inv.data ?? []).map((r) => [r.item, r.qty])) });
+    } else setNeedsBirth(true);
   }, [userId]);
   useEffect(() => { void load(); }, [load]);
 

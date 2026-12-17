@@ -3,6 +3,7 @@ import { useUi } from '../store';
 import { friendly, supabase } from './supabase';
 import { Sheet } from './Birth';
 import { CLASSES, unlockedSkills, xpForLevel } from '@engine/classes';
+import { QUESTS, questProgress } from '@engine/quests';
 import type { Character } from './supabase';
 
 export function AccountMenu() {
@@ -21,6 +22,8 @@ export function AccountMenu() {
       <b>{character.first_name} {character.surname}</b>
       <button onClick={() => set({ editing: true, panel: null })}>Mudar aparência</button>
       <Progress c={character} />
+      <div className="quests"><b>Missões</b>{QUESTS.map((q) => { const p = questProgress(character.quests, q.id); return (
+        <div key={q.id} className={p.done ? 'done' : ''}><span>{p.done ? '✓ ' : ''}{q.title}: {q.text}</span><small>{Math.min(p.n, q.target)}/{q.target} · +{q.xp} XP</small></div>); })}</div>
       <Sheet c={character} />
       {character.siblings.length > 0 && <small>Irmãos: {character.siblings.map((s) => `${s.nome} (${s.idade_relativa})`).join(', ')}</small>}
       <div className="row">

@@ -19,4 +19,5 @@ Ainda falta: LOD, carregamento por regiões, compressão meshopt/KTX2, divisão 
 
 ## Atualização: combate (Etapa B, parte 1)
 Feito: 6 kits de classe, ataque, habilidade, esquiva, 3 inimigos com IA e telégrafo, partículas, anéis, números de dano, tremor de câmera.
+Atualização: com conta, XP, Essência e missões de caça são salvos pelo servidor (report_kill, com limite de ritmo).
 Limites: o combate roda no cliente (o servidor validará na Fase 7); XP de combate não é salvo; a derrota na demo só reinicia (morte permanente fica para a Fase 9); inimigos ignoram árvores.

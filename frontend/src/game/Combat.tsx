@@ -7,6 +7,8 @@ import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
 import { addFloat, addShape, emit, flash, fx, impact } from './fx';
 import { combat, input, player, useUi } from '../store';
+import { supabase, type Character } from '../account/supabase';
+import { addFloat as float } from './fx';
 
 const enemies: Enemy[] = ENEMY_SPAWNS.map(([k, x, z], i) => spawnEnemy(`e${i}`, k, x, z));
 interface Shot { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; crit: boolean; color: string; radius: number; alive: boolean }
@@ -23,8 +25,18 @@ function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) 
   if (r.killed) {
     combat.kills++;
     emit(e.x, 1, e.z, 40, { color: '#b8ffb0', speed: 6, life: 0.9, gravity: 2 });
-    addFloat(e.x, 3, e.z, '+1 Essência', '#9dffb0');
-    const ui = useUi.getState(); ui.set({ inventory: addItem(ui.inventory, 'Essência') });
+    const ui = useUi.getState();
+    if (supabase && ui.character) {
+      // com conta: o servidor concede XP, Essência e missões
+      void supabase.rpc('report_kill', { kind: e.kind }).then(({ data, error }) => {
+        if (error || !data) return;
+        const d = data as { character: Character; inventory: Record<string, number> };
+        const before = useUi.getState().character;
+        useUi.getState().set({ character: d.character, inventory: d.inventory });
+        float(e.x, 3, e.z, '+1 Essência', '#9dffb0');
+        if (before && d.character.level > before.level) float(player.x, 3.4, player.z, `Nível ${d.character.level}!`, '#ffd35c', true);
+      });
+    } else { addFloat(e.x, 3, e.z, '+1 Essência', '#9dffb0'); ui.set({ inventory: addItem(ui.inventory, 'Essência') }); }
   }
 }
 function use(a: Ability) {
