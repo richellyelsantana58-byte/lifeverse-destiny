@@ -1,6 +1,8 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Character } from '../game/Character';
+import { FAMILIES } from '@engine/birth';
+import { Roulette } from './Roulette';
 import { CLASS_LABEL, friendly, supabase, TERMS_VERSION, type Character as Person } from './supabase';
 
 function Stage({ model }: { model: Person['traits']['modelo'] }) {
@@ -45,7 +47,7 @@ function Cinematic({ c, onEnter }: { c: Person; onEnter: () => void }) {
       <Canvas dpr={[1, 1.5]} camera={{ fov: 45 }}><Stage model={c.traits.modelo} /></Canvas>
       {done ? (
         <div className="certificate card"><h2>{c.first_name} {c.surname}</h2><Sheet c={c} />
-          <button className="primary" onClick={onEnter}>Começar a viver</button></div>
+          <button className="primary" onClick={onEnter}>Escolher meu visual</button></div>
       ) : <>
         <p key={step} className="line">{lines[step]}</p>
         <button className="skip" onClick={() => setStep(lines.length)}>Pular</button>
@@ -56,6 +58,7 @@ function Cinematic({ c, onEnter }: { c: Person; onEnter: () => void }) {
 
 export function Birth({ onBorn }: { onBorn: (c: Person) => void }) {
   const [born, setBorn] = useState<Person | null>(null);
+  const [spun, setSpun] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function beBorn() {
@@ -64,6 +67,9 @@ export function Birth({ onBorn }: { onBorn: (c: Person) => void }) {
     if (error) { setError(friendly(error.message)); setBusy(false); return; }
     setBorn(data as Person);
   }
+  if (born && !spun) return <Roulette result={Math.max(0, FAMILIES.findIndex((f) => f.kind === born.family_kind))} onDone={() => setSpun(true)}
+    reveals={[['Classe social', CLASS_LABEL[born.social_class] ?? born.social_class], ['Afinidade', born.traits.afinidade],
+      ['Potencial mágico', `${born.traits.potencial_magico}/100`], ['Patrimônio', `${born.initial_wealth.toLocaleString('pt-BR')} moedas`]]} />;
   if (born) return <Cinematic c={born} onEnter={() => onBorn(born)} />;
   return (
     <div className="screen">

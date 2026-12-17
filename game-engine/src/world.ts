@@ -1,9 +1,9 @@
 import type { NpcDef } from './npc';
+import { ISLANDS, scatter } from './islands';
 
 /** Cidade inicial (Vila Aurora). Dados puros: o servidor poderá usar o mesmo mapa para validar movimentos. */
 export const TILE = 10;
 export const HALF = 5; // células de -5 a 5
-export const WORLD_LIMIT = (HALF + 0.5) * TILE;
 export const ROADS = [-3, 0, 3];
 
 export interface Placement { model: string; x: number; z: number; rot: number; scale: number; y?: number; sy?: number }
@@ -36,12 +36,11 @@ export const PLAZA = { x: 15, z: 15 };
 export const trees: { x: number; z: number; s: number }[] = [
   ...[[7, 7], [23, 7], [7, 23], [23, 23]].map(([x, z]) => ({ x, z, s: 1 })),
 ];
-// Floresta ao redor, gerada de forma determinística.
-for (let k = 0; k < 110; k++) {
-  const side = k % 4, along = -68 + ((k * 37) % 137), depth = 60 + ((k * 13) % 17);
-  const [x, z] = side === 0 ? [along, depth] : side === 1 ? [along, -depth - 6] : side === 2 ? [depth, along] : [-depth, along];
-  if (side === 1 && Math.abs(x) < 22) continue; // espaço do castelo
-  trees.push({ x, z, s: 1 + (k % 5) * 0.18 });
+// Bosques da ilha inicial, deixando livres a cidade, o castelo e as saídas para as pontes.
+for (const t of scatter(ISLANDS[0], 900, 3)) {
+  const inCity = Math.abs(t.x) < 62 && Math.abs(t.z) < 62, castle = Math.abs(t.x) < 24 && t.z < -55 && t.z > -90;
+  if (inCity || castle || Math.abs(t.x) < 8 || Math.abs(t.z) < 8 || (t.x > 60 && t.z < -60)) continue;
+  trees.push(t);
 }
 
 export const props: Placement[] = [
@@ -65,7 +64,7 @@ export const propBoxes: Box[] = [
 ];
 
 export const SPAWN: [number, number, number] = [2, 1.2, 8];
-export const coins: [number, number][] = [[0, -10], [15, 6], [-10, 0], [20, 30], [-30, 15], [0, -47]];
+export const coins: [number, number][] = [...ISLANDS.slice(1).flatMap((i): [number, number][] => [[i.x + 6, i.z + 5], [i.x - 7, i.z - 4]]), [0, -10], [15, 6], [-10, 0], [20, 30], [-30, 15], [0, -47]];
 
 export const npcs: NpcDef[] = [
   { id: 'lia', name: 'Lia', role: 'Aprendiz de magia', model: 'mage', route: [[10, 10], [20, 10], [20, 20], [10, 20]],
@@ -74,4 +73,14 @@ export const npcs: NpcDef[] = [
     lines: ['Bom dia! Minha loja ainda está em construção.', 'Ouvi dizer que há moedas perdidas pelas ruas.'] },
   { id: 'nara', name: 'Nara', role: 'Batedora', model: 'rogue', route: [[4, -34], [4, -46], [-4, -46], [-4, -34]],
     lines: ['O castelo ao norte guarda muitas histórias.', 'Cuidado com a floresta quando anoitecer.'] },
+  { id: 'iara', name: 'Iara', role: 'Guarda-florestal', model: 'rogue', route: [[315, -8], [325, -8]],
+    lines: ['Bem-vindo à Ilha Esmeralda.', 'As árvores daqui são mais velhas que o castelo.'] },
+  { id: 'omar', name: 'Omar', role: 'Explorador', model: 'barbarian', route: [[-325, -8], [-315, -8]],
+    lines: ['A areia esconde ruínas.', 'Beba água antes de atravessar as dunas.'] },
+  { id: 'neve', name: 'Selma', role: 'Eremita', model: 'mage', route: [[-5, -338], [5, -338]],
+    lines: ['Poucos atravessam a ponte da geada.', 'O frio ensina paciência.'] },
+  { id: 'tito', name: 'Tito', role: 'Ferreiro', model: 'barbarian', route: [[-5, 312], [5, 312]],
+    lines: ['O calor do vulcão alimenta minha forja.', 'Um dia farei armas de verdade.'] },
+  { id: 'ysa', name: 'Ysa', role: 'Guardiã do Véu', model: 'mage', route: [[245, -258], [255, -258]],
+    lines: ['Sente a energia dos cristais?', 'Aqui o destino fala baixo.'] },
 ];

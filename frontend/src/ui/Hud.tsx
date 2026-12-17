@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { clockLabel, daylight } from '@engine/daynight';
-import { buildings, coins, npcs, PLAZA, ROADS, TILE } from '@engine/world';
+import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
+import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
 import { input, player, useUi, type Panel } from '../store';
 import { npcStates } from '../game/Npcs';
 import { bindControls } from './controls';
@@ -35,15 +36,16 @@ function MapView() {
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 200); return () => window.clearInterval(t); }, []);
   return (
-    <svg viewBox="-65 -85 130 150" className="map">
-      <rect x="-65" y="-85" width="130" height="150" fill="#4d7a45" />
+    <svg viewBox="-420 -440 840 870" className="map">
+      <rect x="-420" y="-440" width="840" height="870" fill="#1d6f9c" />
+      {BRIDGES.map((b, i) => <line key={i} x1={b.x - (Math.sin(b.angle) * b.length) / 2} y1={b.z - (Math.cos(b.angle) * b.length) / 2} x2={b.x + (Math.sin(b.angle) * b.length) / 2} y2={b.z + (Math.cos(b.angle) * b.length) / 2} stroke="#b8905c" strokeWidth={10} />)}
+      {ISLANDS.map((i) => <g key={i.id}><circle cx={i.x} cy={i.z} r={i.r} fill={i.ground} stroke="#f2dfa7" strokeWidth={6} />
+        <text x={i.x} y={i.z - i.r * 0.6} textAnchor="middle" fontSize={24} fontWeight={700} fill="#fff" stroke="#000" strokeWidth={4} paintOrder="stroke">{i.name}</text></g>)}
       {ROADS.map((r) => <g key={r} fill="#555a66"><rect x={r * TILE - 5} y={-55} width={10} height={110} /><rect y={r * TILE - 5} x={-55} height={10} width={110} /></g>)}
       {buildings.map((b) => <rect key={`${b.x},${b.z}`} x={b.x - 4} y={b.z - 4} width={8} height={8} fill="#d9b38c" />)}
-      <rect x={-15} y={-81} width={30} height={16} fill="#a9a3b8" />
-      <circle cx={PLAZA.x} cy={PLAZA.z} r={3.5} fill="#3aa6d8" />
-      {coins.map(([x, z], i) => !collected.includes(i) && <circle key={i} cx={x} cy={z} r={1.6} fill="#ffd24a" />)}
-      {npcStates.map((n, i) => <circle key={npcs[i].id} cx={n.x} cy={n.z} r={2} fill="#ff7ab0" />)}
-      <circle cx={player.x} cy={player.z} r={3} fill="#fff" stroke="#111" strokeWidth={1} />
+      {coins.map(([x, z], i) => !collected.includes(i) && <circle key={i} cx={x} cy={z} r={5} fill="#ffd24a" />)}
+      {npcStates.map((n, i) => <circle key={npcs[i].id} cx={n.x} cy={n.z} r={6} fill="#ff7ab0" />)}
+      <circle cx={player.x} cy={player.z} r={10} fill="#fff" stroke="#111" strokeWidth={4} />
     </svg>
   );
 }
@@ -53,7 +55,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{panel === 'map' ? 'Mapa · Vila Aurora' : panel === 'inventory' ? 'Inventário' : 'Personagem e opções'}</b>
+      <header><b>{panel === 'map' ? 'Mapa do Arquipélago' : panel === 'inventory' ? 'Inventário' : 'Personagem e opções'}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
@@ -74,6 +76,8 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 export function Hud() {
   const { ready, panel, prompt, dialog, hour, rain, sound, running, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
+  const [place, setPlace] = useState('Ilha Aurora');
+  useEffect(() => { const t = window.setInterval(() => setPlace(islandAt(player.x, player.z)?.name ?? 'Ponte sobre o mar'), 500); return () => window.clearInterval(t); }, []);
   useEffect(bindControls, []);
   const night = daylight(hour) < 0.3;
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
@@ -86,7 +90,7 @@ export function Hud() {
   return (
     <div className="hud">
       <div className="top">
-        <div className="badge"><b>LIFEVERSE</b><span>{name ?? 'Demo'} · {clockLabel(hour)}</span></div>
+        <div className="badge"><b>LIFEVERSE</b><span>{name ?? 'Demo'} · {clockLabel(hour)}</span><span>{place}</span></div>
         <nav>
           <button onClick={() => set({ sound: !sound })}>{sound ? '🔊' : '🔇'}<span>Som</span></button>
           <button onClick={open('inventory')}>🎒<span>Itens</span></button>

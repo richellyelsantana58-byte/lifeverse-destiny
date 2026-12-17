@@ -21,3 +21,9 @@ Railway (servidor Colyseus). Variáveis: ver `.env.example`.
 - Vercel Hobby: gratuito, uso não comercial.
 - Railway: crédito de teste; depois é pago.
 - Supabase Free: poucos projetos ativos e pausa por inatividade.
+
+## Cloudflare Pages (frontend)
+Conectar o repositório. Framework: nenhum. Build command: `npm ci && npm run build`. Output directory: `frontend/dist`.
+Node 22 (variável NODE_VERSION=22). Variáveis opcionais: VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY.
+Depois, em Supabase → Authentication → URL Configuration, coloque o endereço `*.pages.dev`.
+Sem Git: `npm run build` e envie a pasta `frontend/dist` por Upload direto.

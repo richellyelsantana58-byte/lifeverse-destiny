@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { friendly, supabase } from './supabase';
 import type { Doc } from './Legal';
+import { HeroStage } from './HeroStage';
 
 export type Mode = 'login' | 'signup' | 'recover' | 'reset';
 const TITLE: Record<Mode, string> = { login: 'Entrar', signup: 'Criar conta', recover: 'Recuperar senha', reset: 'Nova senha' };
@@ -37,9 +38,10 @@ export function AuthScreen({ initial = 'login', onDoc, onReset }: { initial?: Mo
   }
 
   return (
-    <div className="screen">
-      <form className="card" onSubmit={submit}>
-        <h1>LIFEVERSE: DESTINY</h1>
+    <div className="hero">
+      <HeroStage />
+      <form className="card glass" onSubmit={submit}>
+        <h1 className="logo">LIFEVERSE<span>DESTINY</span></h1>
         <h2>{TITLE[mode]}</h2>
         {mode !== 'reset' && <label>E-mail<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>}
         {mode !== 'recover' && <label>{mode === 'reset' ? 'Nova senha' : 'Senha'}<input type="password" required minLength={mode === 'login' ? 1 : 8}

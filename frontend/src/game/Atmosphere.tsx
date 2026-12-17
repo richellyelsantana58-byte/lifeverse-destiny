@@ -61,7 +61,7 @@ export function Atmosphere() {
   const sky = useMemo(() => new THREE.Color(), []);
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const starGeo = useMemo(() => {
-    const pts = Array.from({ length: 300 }, () => new THREE.Vector3().setFromSphericalCoords(190, Math.random() * 1.3, Math.random() * Math.PI * 2));
+    const pts = Array.from({ length: 300 }, () => new THREE.Vector3().setFromSphericalCoords(600, Math.random() * 1.3, Math.random() * Math.PI * 2));
     return new THREE.BufferGeometry().setFromPoints(pts);
   }, []);
 
@@ -78,9 +78,9 @@ export function Atmosphere() {
     sky.lerp(DUSK, Math.max(0, 1 - Math.abs(el) * 4) * 0.6);
     if (rain) sky.lerp(GREY, 0.6 * light + 0.1);
     scene.background = sky;
-    if (!scene.fog) scene.fog = new THREE.Fog(sky, 40, 170);
+    if (!scene.fog) scene.fog = new THREE.Fog(sky, 60, 520);
     const fog = scene.fog as THREE.Fog;
-    fog.color.copy(sky); fog.near = rain ? 12 : 45; fog.far = rain ? 80 : 180;
+    fog.color.copy(sky); fog.near = rain ? 15 : 80; fog.far = rain ? 110 : 560;
     if (sun.current) {
       sunTarget.position.set(player.x, 0, player.z);
       sun.current.position.set(player.x + Math.cos((hour.current / 24) * Math.PI * 2) * 20, 8 + Math.abs(el) * 30, player.z + 14);

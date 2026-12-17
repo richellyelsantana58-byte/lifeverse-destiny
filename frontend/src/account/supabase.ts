@@ -23,7 +23,7 @@ export const friendly = (message: string) => MESSAGES.find(([re]) => re.test(mes
 
 export interface Character {
   id: string; first_name: string; surname: string; father_name: string | null; mother_name: string | null;
-  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string;
+  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string; appearance: unknown;
   traits: { olhos: string; cabelo: string; personalidade: string; potencial_magico: number; afinidade: string; modelo: 'knight' | 'mage' | 'rogue' | 'barbarian' };
 }
 export const CLASS_LABEL: Record<string, string> = { miseravel: 'Miserável', pobre: 'Pobre', baixa: 'Classe baixa', media: 'Classe média',

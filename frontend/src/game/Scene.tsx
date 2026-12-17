@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { City } from './City';
+import { Archipelago } from './Archipelago';
 import { Player } from './Player';
 import { Npcs } from './Npcs';
 import { Atmosphere } from './Atmosphere';
@@ -13,6 +14,7 @@ export function Scene() {
     <>
       <Atmosphere />
       <City low={low} />
+      <Archipelago low={low} />
       {/* Player antes de Interactions: o gesto de interagir é lido antes de o evento ser consumido */}
       <Player />
       <Npcs />

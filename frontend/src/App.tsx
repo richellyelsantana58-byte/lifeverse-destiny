@@ -25,7 +25,7 @@ function Game() {
   const ready = useUi((s) => s.ready);
   return (
     <>
-      <Canvas shadows dpr={low ? 0.8 : [1, 1.5]} camera={{ fov: 60, near: 0.2, far: 260 }} gl={{ antialias: !low, powerPreference: 'high-performance' }}>
+      <Canvas shadows dpr={low ? 0.8 : [1, 1.5]} camera={{ fov: 60, near: 0.2, far: 900 }} gl={{ antialias: !low, powerPreference: 'high-performance' }}>
         <Suspense fallback={null}>
           <Physics timeStep={1 / 60}>
             <Scene />

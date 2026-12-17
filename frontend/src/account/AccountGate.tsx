@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { supabase, friendly, type Character } from './supabase';
 import { AuthScreen } from './AuthScreen';
 import { Birth } from './Birth';
+import { Demo } from './Demo';
+import { Customizer } from './Customizer';
+import { defaultLook, sanitizeLook, type Appearance } from '@engine/appearance';
 import { Legal, type Doc } from './Legal';
 import { bindPreferences, getConsent, setConsent } from './consent';
 import { useUi } from '../store';
@@ -18,13 +21,24 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const setUi = useUi((s) => s.set);
   const openDoc = (d: Doc | null) => setUi({ doc: d });
 
+  const look = useUi((s) => s.look);
+  const editing = useUi((s) => s.editing);
   useEffect(bindPreferences, []);
+  useEffect(() => {
+    if (character?.appearance) setUi({ look: sanitizeLook(character.appearance, defaultLook(character.traits.modelo)) });
+  }, [character, setUi]);
+  async function saveLook(a: Appearance) {
+    const { error } = await supabase!.rpc('set_appearance', { look: a });
+    if (error) return friendly(error.message);
+    setUi({ look: a, editing: false });
+    return null;
+  }
   useEffect(() => {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       setUserId(session?.user.id ?? null);
-      if (!session) { useUi.getState().set({ character: null, panel: null, ready: false, inventory: {}, collected: [] }); setNeedsBirth(false); }
+      if (!session) { useUi.getState().set({ character: null, look: null, editing: false, panel: null, ready: false, inventory: {}, collected: [] }); setNeedsBirth(false); }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -39,12 +53,13 @@ export function AccountGate({ children }: { children: ReactNode }) {
   useEffect(() => { void load(); }, [load]);
 
   let view: ReactNode;
-  if (!supabase) view = children;
+  if (!supabase) view = <Demo>{children}</Demo>;
   else if (userId === undefined) view = <div className="loading">Carregando…</div>;
   else if (recovering) view = <AuthScreen initial="reset" onDoc={openDoc} onReset={() => setRecovering(false)} />;
   else if (!userId) view = <AuthScreen onDoc={openDoc} />;
+  else if (character && editing) view = <Customizer initial={look ?? defaultLook(character.traits.modelo)} onSave={saveLook} onCancel={() => setUi({ editing: false })} />;
   else if (character) view = children;
-  else if (needsBirth) view = <Birth onBorn={(c) => { setNeedsBirth(false); setUi({ character: c }); }} />;
+  else if (needsBirth) view = <Birth onBorn={(c) => { setNeedsBirth(false); setUi({ character: c, editing: true, look: null }); }} />;
   else view = <div className="loading">{error || 'Procurando sua vida…'}{error && <button onClick={load}>Tentar de novo</button>}</div>;
 
   return (

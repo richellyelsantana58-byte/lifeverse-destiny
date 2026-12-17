@@ -1,20 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CapsuleCollider, RigidBody, useRapier, useBeforePhysicsStep, type RapierRigidBody, type RapierCollider } from '@react-three/rapier';
 import * as THREE from 'three';
 import { cameraRelative, turnToward, GRAVITY, JUMP_SPEED, RUN_SPEED, WALK_SPEED } from '@engine/movement';
 import { SPAWN } from '@engine/world';
-import { Character } from './Character';
+import { onLand } from '@engine/islands';
+import { Avatar } from './Avatar';
+import { defaultLook } from '@engine/appearance';
 import { input, player, useUi } from '../store';
 
 const HALF = 0.5, RADIUS = 0.38;
 
 export function Player() {
-  const model = useUi((s) => s.character?.traits.modelo ?? 'knight');
+  const saved = useUi((s) => s.look);
+  const set = useUi((s) => s.character?.traits.modelo);
+  const look = useMemo(() => saved ?? defaultLook(set), [saved, set]);
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<THREE.Group>(null);
   const vy = useRef(0);
+  const safe = useRef({ x: SPAWN[0], y: SPAWN[1], z: SPAWN[2] });
   const gesture = useRef(0);
   const controller = useRef<ReturnType<ReturnType<typeof useRapier>['world']['createCharacterController']> | null>(null);
   const { world, rapier } = useRapier();
@@ -47,7 +52,9 @@ export function Player() {
     if (player.grounded && vy.current < 0) vy.current = 0;
     const p = b.translation();
     const next = { x: p.x + move.x, y: p.y + move.y, z: p.z + move.z };
-    if (next.y < -10) Object.assign(next, { x: SPAWN[0], y: SPAWN[1], z: SPAWN[2] }); // falha técnica nunca pune o jogador
+    // cair no mar devolve ao último chão firme: nunca pune o jogador
+    if (player.grounded && onLand(next.x, next.z)) safe.current = { x: next.x, y: next.y + 0.2, z: next.z };
+    if (next.y < -3) { Object.assign(next, safe.current); vy.current = 0; }
     b.setNextKinematicTranslation(next);
 
     if (amount > 0.05) player.heading = turnToward(player.heading, Math.atan2(dir.x, dir.z), dt * 12);
@@ -81,7 +88,7 @@ export function Player() {
     <RigidBody ref={body} type="kinematicPosition" colliders={false} position={SPAWN} enabledRotations={[false, false, false]}>
       <CapsuleCollider ref={collider} args={[HALF, RADIUS]} />
       <group ref={visual} position={[0, -(HALF + RADIUS), 0]}>
-        <Character key={model} model={model} getAnim={() => player.anim} />
+        <Avatar look={look} getAnim={() => player.anim} />
       </group>
     </RigidBody>
   );

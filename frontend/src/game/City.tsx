@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
-import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, WORLD_LIMIT, type Box, type Placement } from '@engine/world';
+import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, type Box, type Placement } from '@engine/world';
 import { useModel } from './assets';
 
 /** Uma InstancedMesh por malha de cada modelo: poucas draw calls mesmo com muitas peças. */
@@ -67,23 +67,17 @@ const castleBoxes: Box[] = [[0, -80, 14, 1], [-14, -73, 1, 7], [14, -73, 1, 7], 
   .map(([x, z, hx, hz]) => ({ x, y: 4, z, hx, hy: 4, hz }));
 
 export function City({ low }: { low: boolean }) {
-  const lim = WORLD_LIMIT + 24;
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
-        <CuboidCollider args={[120, 0.5, 120]} position={[0, -0.5, 0]} />
         <Cuboids boxes={buildingBoxes} />
         <Cuboids boxes={propBoxes} />
         <Cuboids boxes={castleBoxes} />
-        <Cuboids boxes={[
-          { x: 0, y: 5, z: lim + 8, hx: 100, hy: 5, hz: 1 }, { x: 0, y: 5, z: -lim - 24, hx: 100, hy: 5, hz: 1 },
-          { x: lim + 8, y: 5, z: 0, hx: 1, hy: 5, hz: 100 }, { x: -lim - 8, y: 5, z: 0, hx: 1, hy: 5, hz: 100 }]} />
         <CylinderCollider args={[0.5, 3]} position={[PLAZA.x, 0.5, PLAZA.z]} />
         {trees.map((t, i) => <CylinderCollider key={i} args={[1.5, 0.35 * t.s]} position={[t.x, 1.5, t.z]} />)}
         {/* degraus para testar autostep */}
         {[0, 1, 2].map((k) => <CuboidCollider key={k} args={[2, 0.15 * (k + 1), 0.4]} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} />)}
       </RigidBody>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.02} receiveShadow><planeGeometry args={[240, 240]} /><meshLambertMaterial color="#6fa35a" /></mesh>
       <mesh rotation-x={-Math.PI / 2} position={[PLAZA.x, 0.015, PLAZA.z]} receiveShadow><planeGeometry args={[20, 20]} /><meshLambertMaterial color="#c9b89a" /></mesh>
       {[0, 1, 2].map((k) => (
         <mesh key={k} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} castShadow receiveShadow><boxGeometry args={[4, 0.3 * (k + 1), 0.8]} /><meshLambertMaterial color="#a89a86" /></mesh>
@@ -94,10 +88,6 @@ export function City({ low }: { low: boolean }) {
       <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
       <Instances geometry={crownGeo} material={crownMat} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
       <Castle />
-      {Array.from({ length: 14 }, (_, k) => {
-        const a = (k / 14) * Math.PI * 2, h = 24 + (k % 4) * 8;
-        return <mesh key={k} position={[Math.cos(a) * 125, h / 2 - 2, Math.sin(a) * 125]}><coneGeometry args={[30, h, 6]} /><meshLambertMaterial color="#56708a" /></mesh>;
-      })}
     </>
   );
 }

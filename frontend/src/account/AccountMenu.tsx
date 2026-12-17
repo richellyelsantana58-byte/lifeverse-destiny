@@ -8,7 +8,7 @@ export function AccountMenu() {
   const set = useUi((s) => s.set);
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
-  if (!supabase || !character) return <p>Visitante (personagem de demonstração). Nada é salvo nesta versão sem conta.</p>;
+  if (!supabase || !character) return <><p>Visitante: nada é salvo nesta versão sem conta.</p><button onClick={() => set({ editing: true, panel: null })}>Mudar aparência</button></>;
   async function remove() {
     const { error } = await supabase!.rpc('delete_my_account');
     if (error) return setError(friendly(error.message));
@@ -17,6 +17,7 @@ export function AccountMenu() {
   return (
     <>
       <b>{character.first_name} {character.surname}</b>
+      <button onClick={() => set({ editing: true, panel: null })}>Mudar aparência</button>
       <Sheet c={character} />
       <div className="row">
         <button onClick={() => set({ doc: 'cookies' })}>Cookies</button>
