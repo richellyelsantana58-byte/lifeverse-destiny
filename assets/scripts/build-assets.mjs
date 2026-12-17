@@ -6,7 +6,7 @@ import sharp from 'sharp';
 
 const [kk, city, out] = process.argv.slice(2);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-const CLIPS = ['Idle', 'Walking_A', 'Running_A', 'Jump_Idle', 'Interact', 'Cheer'];
+const CLIPS = ['Idle', 'Walking_A', 'Running_A', 'Jump_Idle', 'Interact', 'Cheer', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop', '1H_Ranged_Shoot', 'Spellcast_Shoot', 'Spellcast_Raise', 'Dodge_Forward', 'Hit_A', 'Death_A'];
 const PROPS = /Sword|Shield|Knife|Crossbow|Axe|Mug|Staff|Wand|Spellbook|Throwable/i;
 const optimize = () => [resample(), prune(), dedup(),
   textureCompress({ encoder: sharp, resize: [256, 256], targetFormat: 'png' }),

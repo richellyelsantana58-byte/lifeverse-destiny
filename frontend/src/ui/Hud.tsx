@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { clockLabel, daylight } from '@engine/daynight';
 import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
 import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
-import { input, player, useUi, type Panel } from '../store';
+import { input, player, useUi, combat, type Panel } from '../store';
+import { CLASS_KIT } from '@engine/combat';
+import { CLASSES, type ClassId } from '@engine/classes';
 import { npcStates } from '../game/Npcs';
 import { bindControls } from './controls';
 import { setAmbience } from './audio';
@@ -50,6 +52,37 @@ function MapView() {
   );
 }
 
+function useCombatTick() {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 100); return () => window.clearInterval(t); }, []);
+}
+function Vitals() {
+  useCombatTick();
+  return (
+    <>
+      <div className="vitals">
+        <div className="bar hp"><i style={{ width: `${(combat.hp / combat.maxHp) * 100}%` }} /><span>{Math.ceil(combat.hp)}/{combat.maxHp}</span></div>
+        <div className="bar en"><i style={{ width: `${combat.energy}%` }} /></div>
+        <small>{CLASSES[combat.cls].name} · nv {combat.level} · abates {combat.kills}</small>
+      </div>
+      {combat.hurt > 0 && <div className="hurt" />}
+      {combat.dead && <div className="ko">Derrotado… voltando ao início</div>}
+    </>
+  );
+}
+function CombatButtons() {
+  useCombatTick();
+  const kit = CLASS_KIT[combat.cls];
+  const cd = (v: number, max: number) => ({ '--cd': `${Math.min(100, (v / max) * 100)}%` }) as React.CSSProperties;
+  return (
+    <>
+      <button className="atk" onPointerDown={() => { input.attack = true; }}>Atacar<small>{kit.basic.name}</small></button>
+      <button className="skl" style={cd(combat.skillCd, kit.skill.cooldown)} disabled={combat.energy < kit.skill.cost} onPointerDown={() => { input.skill = true; }}>{kit.skill.name}<small>{kit.skill.cost} en</small></button>
+      <button className="dod" style={cd(combat.dodgeCd, 1.2)} onPointerDown={() => { input.dodge = true; }}>Esquiva</button>
+    </>
+  );
+}
+
 function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const s = useUi();
   const items = Object.entries(s.inventory);
@@ -65,6 +98,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         <AccountMenu />
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
         <label><input type="checkbox" checked={s.lowQuality} onChange={(e) => s.set({ lowQuality: e.target.checked })} /> Modo leve (celular fraco)</label>
+        {!s.character && <div className="row">{(Object.keys(CLASSES) as ClassId[]).map((c) => <button key={c} className={s.demoClass === c ? 'on' : ''} onClick={() => s.set({ demoClass: c })}>{CLASSES[c].name}</button>)}</div>}
         <div className="row">{([['Manhã', 8], ['Meio-dia', 12], ['Entardecer', 17.6], ['Noite', 22]] as const).map(([n, h]) =>
           <button key={n} onClick={() => s.set({ hour: h })}>{n}</button>)}</div>
         <small>Modelos: KayKit, de Kay Lousberg (CC0).</small>
@@ -83,7 +117,7 @@ export function Hud() {
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
   useEffect(() => {
     // acesso somente leitura para testes automatizados
-    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, ui: useUi.getState };
+    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState };
   }, []);
   if (!ready) return null;
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
@@ -100,8 +134,10 @@ export function Hud() {
       </div>
       {panel && <PanelView panel={panel} />}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
+      <Vitals />
       <Joystick />
       <div className="actions">
+        <CombatButtons />
         <button className={running ? 'on' : ''} onClick={() => set({ running: !running })}>Correr</button>
         <button disabled={!prompt} onPointerDown={() => { input.interact = true; }}>Interagir</button>
         <button className="jump" onPointerDown={() => { input.jump = true; }}>Pular</button>

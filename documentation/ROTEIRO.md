@@ -16,3 +16,7 @@
 
 Otimização já feita: instanciamento, texturas 256 px, modelos quantizados, sombra única, modo leve.
 Ainda falta: LOD, carregamento por regiões, compressão meshopt/KTX2, divisão do pacote JavaScript.
+
+## Atualização: combate (Etapa B, parte 1)
+Feito: 6 kits de classe, ataque, habilidade, esquiva, 3 inimigos com IA e telégrafo, partículas, anéis, números de dano, tremor de câmera.
+Limites: o combate roda no cliente (o servidor validará na Fase 7); XP de combate não é salvo; a derrota na demo só reinicia (morte permanente fica para a Fase 9); inimigos ignoram árvores.

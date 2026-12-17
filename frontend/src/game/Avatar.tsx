@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { COLORS, HAIR_COLORS, SETS, SIZE, type Appearance, type SetName } from '@engine/appearance';
 import { useModel } from './assets';
-import { accessory, hair, hat, outfit } from './parts';
+import { accessory, hair, hat, outfit, weapon } from './parts';
 
 type Gltfs = Record<SetName, THREE.Object3D>;
 const PARTS = { Head: 'head', Body: 'body', ArmLeft: 'arms', ArmRight: 'arms', LegLeft: 'legs', LegRight: 'legs' } as const;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** Monta o personagem misturando peças dos quatro modelos sobre um único esqueleto. */
-function assemble(sources: Gltfs, look: Appearance) {
+function assemble(sources: Gltfs, look: Appearance, armed?: string) {
   const rig = clone(sources.knight);
   const donors = Object.fromEntries(SETS.map((s) => [s, s === 'knight' ? rig : clone(sources[s])])) as Gltfs;
   const found = new Map<string, THREE.Object3D>();
@@ -47,14 +47,15 @@ function assemble(sources: Gltfs, look: Appearance) {
   const extra = hat(look.hat); if (extra) head.add(extra);
   const acc = accessory(look.accessory); if (acc) (look.accessory === 'oculos' || look.accessory === 'venda' ? head : chest).add(acc);
   const suit = outfit(look.outfit); if (suit) chest.add(suit);
+  const wpn = armed ? weapon(armed) : null; if (wpn) bone('handslotr').add(wpn);
   rig.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   return { rig, made };
 }
 
-export function Avatar({ look, getAnim = () => 'Idle' }: { look: Appearance; getAnim?: () => string }) {
+export function Avatar({ look, getAnim = () => 'Idle', armed }: { look: Appearance; getAnim?: () => string; armed?: string }) {
   const knight = useModel('knight'), mage = useModel('mage'), rogue = useModel('rogue'), barbarian = useModel('barbarian');
-  const { rig, made } = useMemo(() => assemble({ knight: knight.scene, mage: mage.scene, rogue: rogue.scene, barbarian: barbarian.scene }, look),
-    [knight, mage, rogue, barbarian, look]);
+  const { rig, made } = useMemo(() => assemble({ knight: knight.scene, mage: mage.scene, rogue: rogue.scene, barbarian: barbarian.scene }, look, armed),
+    [knight, mage, rogue, barbarian, look, armed]);
   const mixer = useMemo(() => new THREE.AnimationMixer(rig), [rig]);
   const current = useRef<{ name: string; action: THREE.AnimationAction } | null>(null);
   useEffect(() => () => { mixer.stopAllAction(); current.current = null; made.forEach((m) => m.dispose()); }, [mixer, made]);

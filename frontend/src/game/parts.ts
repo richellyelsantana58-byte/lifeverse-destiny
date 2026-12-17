@@ -93,3 +93,15 @@ export function outfit(id: string) {
   } else return null;
   return g;
 }
+
+/** Armas na mão direita (osso handslot.r). */
+export function weapon(id: string) {
+  const g = new THREE.Group(), steel = mat('#d7dde8', { metalness: 0.9, roughness: 0.2 }), wood = mat('#6b4324');
+  if (id === 'espada') { add(g, box, steel, [0, 0.5, 0], [0.09, 0.95, 0.03]); add(g, box, mat('#c9a227', { metalness: 0.8 }), [0, 0.02, 0], [0.34, 0.06, 0.07]); add(g, box, wood, [0, -0.15, 0], [0.07, 0.3, 0.07]); }
+  else if (id === 'adaga') { add(g, box, steel, [0, 0.28, 0], [0.07, 0.5, 0.025]); add(g, box, wood, [0, -0.06, 0], [0.06, 0.18, 0.06]); }
+  else if (id === 'escudo') { add(g, cyl, mat('#4a7dc4', { metalness: 0.4 }), [0, 0.2, 0.1], [0.4, 0.07, 0.4], [Math.PI / 2, 0, 0]); add(g, sphere, steel, [0, 0.2, 0.17], [0.12, 0.12, 0.06]); add(g, box, steel, [0, 0.3, 0], [0.09, 0.8, 0.03]); }
+  else if (id === 'cajado') { add(g, box, wood, [0, 0.35, 0], [0.06, 1.5, 0.06]); add(g, sphere, new THREE.MeshBasicMaterial({ color: '#8fd3ff' }), [0, 1.15, 0], [0.14, 0.14, 0.14]); }
+  else if (id === 'arco') { add(g, torus, wood, [0, 0.3, 0], [0.55, 0.55, 0.55], [0, 0, Math.PI / 2 - 0.4]); add(g, box, mat('#eee'), [0, 0.3, 0], [0.01, 1.05, 0.01]); }
+  else return null;
+  return g;
+}

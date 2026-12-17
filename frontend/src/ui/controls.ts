@@ -13,6 +13,9 @@ export function bindControls() {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.jump = true; }
     if (e.code === 'KeyE' && !e.repeat) input.interact = true;
+    if (e.code === 'KeyJ' && !e.repeat) input.attack = true;
+    if (e.code === 'KeyK' && !e.repeat) input.skill = true;
+    if (e.code === 'KeyL' && !e.repeat) input.dodge = true;
     if (e.code.startsWith('Shift')) useUi.getState().set({ running: true });
     keys.add(e.code); axis();
   };

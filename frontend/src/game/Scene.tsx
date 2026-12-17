@@ -5,6 +5,8 @@ import { Player } from './Player';
 import { Npcs } from './Npcs';
 import { Atmosphere } from './Atmosphere';
 import { Interactions } from './Interactions';
+import { Combat } from './Combat';
+import { Effects } from './Effects';
 import { useUi } from '../store';
 
 export function Scene() {
@@ -19,6 +21,8 @@ export function Scene() {
       <Player />
       <Npcs />
       <Interactions />
+      <Combat />
+      <Effects />
     </>
   );
 }
