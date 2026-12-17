@@ -83,3 +83,5 @@ dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom
 .note { opacity: .65; font-size: 11px; }
 .confetti i { position: absolute; top: -12px; width: 7px; height: 12px; animation: fall linear both; pointer-events: none; z-index: 2; } @keyframes fall { to { transform: translateY(110vh) rotate(720deg) } }
 @media (orientation: portrait) { .roulette { flex-direction: column; } .roulette svg { height: auto; width: min(92vw, 52vh); } .side { width: 92vw; } }
+.progress { display: flex; flex-direction: column; gap: 4px; background: rgba(107,69,214,.18); border-radius: 10px; padding: 8px; }
+.bar { height: 8px; border-radius: 4px; background: #0d1433; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #6b45d6, #ffd35c); }

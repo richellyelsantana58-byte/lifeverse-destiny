@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useUi } from '../store';
 import { friendly, supabase } from './supabase';
 import { Sheet } from './Birth';
+import { CLASSES, unlockedSkills, xpForLevel } from '@engine/classes';
+import type { Character } from './supabase';
 
 export function AccountMenu() {
   const character = useUi((s) => s.character);
@@ -18,7 +20,9 @@ export function AccountMenu() {
     <>
       <b>{character.first_name} {character.surname}</b>
       <button onClick={() => set({ editing: true, panel: null })}>Mudar aparência</button>
+      <Progress c={character} />
       <Sheet c={character} />
+      {character.siblings.length > 0 && <small>Irmãos: {character.siblings.map((s) => `${s.nome} (${s.idade_relativa})`).join(', ')}</small>}
       <div className="row">
         <button onClick={() => set({ doc: 'cookies' })}>Cookies</button>
         <button onClick={() => set({ doc: 'privacy' })}>Privacidade</button>
@@ -32,5 +36,27 @@ export function AccountMenu() {
         {error && <p className="msg">{error}</p>}
       </details>
     </>
+  );
+}
+
+function Progress({ c }: { c: Character }) {
+  const set = useUi((s) => s.set);
+  const [error, setError] = useState('');
+  const cls = c.char_class ? CLASSES[c.char_class] : null;
+  if (!cls || !c.char_class) return null;
+  async function train() {
+    const { data, error } = await supabase!.rpc('train');
+    if (error) return setError(friendly(error.message));
+    setError(''); set({ character: data as Character });
+  }
+  const need = xpForLevel(c.level);
+  return (
+    <div className="progress">
+      <b>{cls.name} · nível {c.level}</b><small>{cls.focus}</small>
+      <div className="bar"><i style={{ width: `${Math.min(100, (c.xp / need) * 100)}%` }} /></div>
+      <small>{c.xp} / {need} XP · Habilidades: {unlockedSkills(c.char_class, c.level).join(', ')}</small>
+      <button onClick={train}>Treinar</button>
+      {error && <p className="msg">{error}</p>}
+    </div>
   );
 }

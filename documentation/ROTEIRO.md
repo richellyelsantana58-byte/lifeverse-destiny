@@ -5,7 +5,7 @@
 | 2 | Cidade, personagem, câmera, movimento | feita |
 | 3 | Física, colisões, animações, toque | feita; falta teste em Android real e medição de FPS |
 | 4 | Login, termos, privacidade, cookies, nascimento único | código e banco prontos; falta publicar e testar com e-mail real |
-| 5 | Família, classes, poderes | pendente |
+| 5 | Família, classes, poderes | classes, níveis, treino e irmãos feitos; casamento, filhos, herança e poderes raros pendentes |
 | 6 | Economia e profissões | pendente |
 | 7 | Multiplayer | pendente |
 | 8 | NPCs e Consciência (IA) | pendente; IA tem custo por uso |
