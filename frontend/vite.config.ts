@@ -7,5 +7,5 @@ import { fileURLToPath } from 'node:url';
 export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'single' ? [viteSingleFile()] : [])],
   resolve: { alias: { '@engine': fileURLToPath(new URL('../game-engine/src', import.meta.url)) } },
-  build: { assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096, chunkSizeWarningLimit: 6000 },
+  build: { outDir: mode === 'single' ? 'dist-single' : 'dist', assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096, chunkSizeWarningLimit: 6000 },
 }));

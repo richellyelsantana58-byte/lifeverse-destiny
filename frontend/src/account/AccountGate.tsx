@@ -1,0 +1,64 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { supabase, friendly, type Character } from './supabase';
+import { AuthScreen } from './AuthScreen';
+import { Birth } from './Birth';
+import { Legal, type Doc } from './Legal';
+import { bindPreferences, getConsent, setConsent } from './consent';
+import { useUi } from '../store';
+
+/** Só libera o mundo para quem tem sessão e já nasceu. Sem Supabase configurado, abre a demonstração. */
+export function AccountGate({ children }: { children: ReactNode }) {
+  const [userId, setUserId] = useState<string | null | undefined>(supabase ? undefined : null);
+  const [recovering, setRecovering] = useState(false);
+  const [needsBirth, setNeedsBirth] = useState(false);
+  const [error, setError] = useState('');
+  const [banner, setBanner] = useState(() => !!supabase && !getConsent());
+  const character = useUi((s) => s.character);
+  const doc = useUi((s) => s.doc);
+  const setUi = useUi((s) => s.set);
+  const openDoc = (d: Doc | null) => setUi({ doc: d });
+
+  useEffect(bindPreferences, []);
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true);
+      setUserId(session?.user.id ?? null);
+      if (!session) { useUi.getState().set({ character: null, panel: null, ready: false, inventory: {}, collected: [] }); setNeedsBirth(false); }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!supabase || !userId) return;
+    setError('');
+    const { data, error } = await supabase.from('characters').select('*').maybeSingle();
+    if (error) return setError(friendly(error.message));
+    if (data) useUi.getState().set({ character: data as Character }); else setNeedsBirth(true);
+  }, [userId]);
+  useEffect(() => { void load(); }, [load]);
+
+  let view: ReactNode;
+  if (!supabase) view = children;
+  else if (userId === undefined) view = <div className="loading">Carregando…</div>;
+  else if (recovering) view = <AuthScreen initial="reset" onDoc={openDoc} onReset={() => setRecovering(false)} />;
+  else if (!userId) view = <AuthScreen onDoc={openDoc} />;
+  else if (character) view = children;
+  else if (needsBirth) view = <Birth onBorn={(c) => { setNeedsBirth(false); setUi({ character: c }); }} />;
+  else view = <div className="loading">{error || 'Procurando sua vida…'}{error && <button onClick={load}>Tentar de novo</button>}</div>;
+
+  return (
+    <>
+      {view}
+      {doc && <Legal doc={doc} onClose={() => openDoc(null)} />}
+      {banner && !doc && (
+        <div className="cookie">
+          <span>Usamos armazenamento essencial para sua sessão. Preferências são opcionais.</span>
+          <button onClick={() => { setConsent('essential'); setBanner(false); }}>Só essenciais</button>
+          <button onClick={() => { setConsent('preferences'); setBanner(false); }}>Aceitar</button>
+          <button onClick={() => openDoc('cookies')}>Gerenciar</button>
+        </div>
+      )}
+    </>
+  );
+}

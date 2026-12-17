@@ -10,6 +10,7 @@ export function bindControls() {
     input.y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
   };
   const down = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.jump = true; }
     if (e.code === 'KeyE' && !e.repeat) input.interact = true;
     if (e.code.startsWith('Shift')) useUi.getState().set({ running: true });

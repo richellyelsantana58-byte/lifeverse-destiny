@@ -7,8 +7,15 @@
 vercel.com → Add New → Project → importe o repositório. O `vercel.json` já define o build. Deploy.
 Só considere publicado depois de abrir o endereço gerado.
 
+## Supabase (depois de ter o endereço da Vercel)
+1. supabase.com → projeto lifeverse-destiny → Authentication → URL Configuration:
+   em **Site URL** e **Redirect URLs** coloque o endereço da Vercel.
+2. O e-mail padrão do Supabase só envia para membros da sua organização e tem limite baixo.
+   Para outras pessoas, configure SMTP próprio em Authentication → SMTP (ex.: Resend ou Brevo).
+3. Antes de abrir ao público: contato na política de privacidade, revisão jurídica e CAPTCHA.
+
 ## Fases futuras
-Railway (servidor Colyseus) e Supabase (banco). Variáveis: ver `.env.example`.
+Railway (servidor Colyseus). Variáveis: ver `.env.example`.
 
 ## Custos e limites (confira os preços atuais nos sites)
 - Vercel Hobby: gratuito, uso não comercial.

@@ -5,6 +5,7 @@ import { input, player, useUi, type Panel } from '../store';
 import { npcStates } from '../game/Npcs';
 import { bindControls } from './controls';
 import { setAmbience } from './audio';
+import { AccountMenu } from '../account/AccountMenu';
 
 function Joystick() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -59,7 +60,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         ? <ul>{items.map(([k, v]) => <li key={k}><span>{k}</span><b>×{v}</b></li>)}</ul>
         : <p>Vazio. Procure moedas pela cidade.</p>)}
       {panel === 'character' && <>
-        <p>Cavaleiro visitante (personagem de demonstração). O nascimento único chega na Fase 4; nada é salvo ainda.</p>
+        <AccountMenu />
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
         <label><input type="checkbox" checked={s.lowQuality} onChange={(e) => s.set({ lowQuality: e.target.checked })} /> Modo leve (celular fraco)</label>
         <div className="row">{([['Manhã', 8], ['Meio-dia', 12], ['Entardecer', 17.6], ['Noite', 22]] as const).map(([n, h]) =>
@@ -72,6 +73,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 
 export function Hud() {
   const { ready, panel, prompt, dialog, hour, rain, sound, running, set } = useUi();
+  const name = useUi((s) => s.character?.first_name);
   useEffect(bindControls, []);
   const night = daylight(hour) < 0.3;
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
@@ -84,7 +86,7 @@ export function Hud() {
   return (
     <div className="hud">
       <div className="top">
-        <div className="badge"><b>LIFEVERSE</b><span>Demo · {clockLabel(hour)}</span></div>
+        <div className="badge"><b>LIFEVERSE</b><span>{name ?? 'Demo'} · {clockLabel(hour)}</span></div>
         <nav>
           <button onClick={() => set({ sound: !sound })}>{sound ? '🔊' : '🔇'}<span>Som</span></button>
           <button onClick={open('inventory')}>🎒<span>Itens</span></button>

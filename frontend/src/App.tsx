@@ -4,6 +4,7 @@ import { Physics } from '@react-three/rapier';
 import { Scene } from './game/Scene';
 import { Hud } from './ui/Hud';
 import { Rotate } from './ui/Rotate';
+import { AccountGate } from './account/AccountGate';
 import { useUi } from './store';
 
 class Boundary extends Component<{ children: ReactNode }, { error?: string }> {
@@ -16,10 +17,14 @@ class Boundary extends Component<{ children: ReactNode }, { error?: string }> {
 }
 
 export function App() {
+  return <Boundary><AccountGate><Game /></AccountGate></Boundary>;
+}
+
+function Game() {
   const low = useUi((s) => s.lowQuality);
   const ready = useUi((s) => s.ready);
   return (
-    <Boundary>
+    <>
       <Canvas shadows dpr={low ? 0.8 : [1, 1.5]} camera={{ fov: 60, near: 0.2, far: 260 }} gl={{ antialias: !low, powerPreference: 'high-performance' }}>
         <Suspense fallback={null}>
           <Physics timeStep={1 / 60}>
@@ -30,6 +35,6 @@ export function App() {
       {!ready && <div className="loading"><b>LIFEVERSE: DESTINY</b><span>Carregando a Vila Aurora…</span></div>}
       <Hud />
       <Rotate />
-    </Boundary>
+    </>
   );
 }

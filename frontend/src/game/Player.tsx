@@ -10,6 +10,7 @@ import { input, player, useUi } from '../store';
 const HALF = 0.5, RADIUS = 0.38;
 
 export function Player() {
+  const model = useUi((s) => s.character?.traits.modelo ?? 'knight');
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<RapierCollider>(null);
   const visual = useRef<THREE.Group>(null);
@@ -80,7 +81,7 @@ export function Player() {
     <RigidBody ref={body} type="kinematicPosition" colliders={false} position={SPAWN} enabledRotations={[false, false, false]}>
       <CapsuleCollider ref={collider} args={[HALF, RADIUS]} />
       <group ref={visual} position={[0, -(HALF + RADIUS), 0]}>
-        <Character model="knight" getAnim={() => player.anim} />
+        <Character key={model} model={model} getAnim={() => player.anim} />
       </group>
     </RigidBody>
   );
