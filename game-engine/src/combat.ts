@@ -34,7 +34,7 @@ export function rollDamage(base: number, mult: number, level: number, rnd: () =>
   return { amount: Math.max(1, Math.round(base * mult * levelScale(level) * (0.9 + rnd() * 0.2) * (crit ? 1.8 : 1))), crit };
 }
 export const BASE_DAMAGE = 18;
-export const takeDamage = (cls: ClassId, raw: number) => Math.max(1, Math.round(raw * (cls === 'guardiao' ? 0.75 : 1)));
+export const takeDamage = (cls: ClassId, raw: number, armor = 0) => Math.max(1, Math.round(raw * (cls === 'guardiao' ? 0.75 : 1) * (1 - Math.min(0.6, armor))));
 
 /** Heading: frente = (sin h, cos h). */
 export function inArc(px: number, pz: number, heading: number, tx: number, tz: number, range: number, arcDeg: number) {
