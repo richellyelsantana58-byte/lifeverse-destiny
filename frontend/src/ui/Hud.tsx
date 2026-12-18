@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { clockLabel, daylight } from '@engine/daynight';
 import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
 import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
+import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
 import { input, player, useUi, combat, powerKit, type Panel } from '../store';
@@ -93,12 +94,13 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', character: 'Personagem e opções' })[panel]}</b>
+      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', character: 'Personagem e opções' })[panel]}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
         ? <ul>{items.map(([k, v]) => <li key={k}><span>{k}</span><b>×{v}</b></li>)}</ul>
         : <p>Vazio. Procure moedas pela cidade.</p>)}
+      {panel === 'shop' && <Shop />}
       {panel === 'power' && <PowerPanel />}
       {panel === 'admin' && <AdminPanel />}
       {panel === 'character' && <>
@@ -117,6 +119,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 export function Hud() {
   const { ready, panel, prompt, dialog, hour, rain, sound, running, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
+  const hasAccount = useUi((s) => !!s.character);
   const hasPower = useUi((s) => !!s.power?.power);
   const isAdmin = useUi((s) => s.email === ADMIN_EMAIL);
   const [place, setPlace] = useState('Ilha Aurora');
@@ -138,6 +141,7 @@ export function Hud() {
           <button onClick={() => set({ sound: !sound })}>{sound ? '🔊' : '🔇'}<span>Som</span></button>
           <button onClick={open('inventory')}>🎒<span>Itens</span></button>
           <button onClick={open('map')}>🗺️<span>Mapa</span></button>
+          {hasAccount && <button onClick={open('shop')}>💰<span>Loja</span></button>}
           {hasPower && <button onClick={open('power')}>✨<span>Poder</span></button>}
           {isAdmin && <button onClick={open('admin')}>🛠️<span>Admin</span></button>}
           <button onClick={open('character')}>🧝<span>Menu</span></button>

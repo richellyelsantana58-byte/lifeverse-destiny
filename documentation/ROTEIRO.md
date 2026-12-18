@@ -21,3 +21,8 @@ Ainda falta: LOD, carregamento por regiões, compressão meshopt/KTX2, divisão 
 Feito: 6 kits de classe, ataque, habilidade, esquiva, 3 inimigos com IA e telégrafo, partículas, anéis, números de dano, tremor de câmera.
 Atualização: com conta, XP, Essência e missões de caça são salvos pelo servidor (report_kill, com limite de ritmo).
 Limites: o combate roda no cliente (o servidor validará na Fase 7); XP de combate não é salvo; a derrota na demo só reinicia (morte permanente fica para a Fase 9); inimigos ignoram árvores.
+
+## Atualização: poderes e economia no jogo
+- Catálogo de poderes (migração 006): sorteio de rank e poder no servidor, maestria, habilidades por maestria, painel admin (exige e-mail do administrador e 2FA).
+- Loja e trabalho (migração 005) ligados à interface: equipamentos alteram dano e defesa no combate.
+- Pendente: editor de habilidades individuais no admin, testes com 2FA real, imagens/modelos de maior qualidade.

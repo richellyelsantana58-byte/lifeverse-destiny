@@ -20,13 +20,16 @@ const MESSAGES: [RegExp, string][] = [
   [/ABATE_RAPIDO/, 'Abate muito rápido: o servidor ignorou este.'],
   [/TREINO_EM_ESPERA/, 'Descanse um pouco: o treino libera a cada 60 segundos.'],
   [/NASCIMENTO_JA_USADO/, 'Este e-mail já usou o seu único nascimento.'],
+  [/SALDO_INSUFICIENTE/, 'Saldo insuficiente.'], [/JA_POSSUI/, 'Você já possui este item.'], [/ITEM_INVALIDO/, 'Item inválido.'],
+  [/ESSENCIA_INSUFICIENTE/, 'Você não tem Essência suficiente.'], [/NIVEL_INSUFICIENTE/, 'Nível insuficiente para este emprego.'],
+  [/SALARIO_EM_ESPERA/, 'O salário ainda não está disponível.'], [/SEM_EMPREGO/, 'Aceite um emprego primeiro.'],
   [/fetch|network/i, 'Sem conexão. Verifique a internet.'],
 ];
 export const friendly = (message: string) => MESSAGES.find(([re]) => re.test(message))?.[1] ?? 'Não foi possível concluir. Tente novamente.';
 
 export interface Character {
   id: string; first_name: string; surname: string; father_name: string | null; mother_name: string | null;
-  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string; appearance: unknown; char_class: ClassId | null; level: number; xp: number; quests: Record<string, { n: number; done: boolean }>; siblings: { nome: string; idade_relativa: string }[];
+  family_kind: string; social_class: string; initial_wealth: number; birthplace: string; story: string; born_at: string; appearance: unknown; char_class: ClassId | null; level: number; xp: number; quests: Record<string, { n: number; done: boolean }>; equipment?: Record<string, string>; job?: string | null; siblings: { nome: string; idade_relativa: string }[];
   traits: { olhos: string; cabelo: string; personalidade: string; potencial_magico: number; afinidade: string; modelo: 'knight' | 'mage' | 'rogue' | 'barbarian' };
 }
 export const CLASS_LABEL: Record<string, string> = { miseravel: 'Miserável', pobre: 'Pobre', baixa: 'Classe baixa', media: 'Classe média',

@@ -6,6 +6,7 @@ import { defaultLook } from '@engine/appearance';
 import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
 import { addFloat, addShape, emit, flash, fx, impact } from './fx';
+import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
 import { combat, input, player, powerKit, useUi } from '../store';
 import { supabase, type Character } from '../account/supabase';
@@ -18,7 +19,7 @@ const SKELETON = { ...defaultLook('rogue'), hat: 'none', hair: 'natural', color:
 
 const fwd = () => ({ x: Math.sin(player.heading), z: Math.cos(player.heading) });
 function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) {
-  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult, combat.level);
+  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult * combat.atk, combat.level);
   const r = damageEnemy(e, amount);
   enemies[i] = r.enemy;
   impact(e.x, 1, e.z, crit ? '#ffd23c' : color, crit ? power * 1.4 : power);
@@ -119,7 +120,8 @@ export function Combat() {
   const orbs = useRef<THREE.Mesh[]>([]);
   const orbMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), []);
   const character = useUi((s) => s.character), demoClass = useUi((s) => s.demoClass);
-  const power = useUi((s) => s.power);
+  const power = useUi((s) => s.power), equipment = useUi((s) => s.wallet?.equipment ?? s.character?.equipment);
+  useEffect(() => { const g = gearStats(equipment); combat.atk = g.atk; combat.def = g.def; }, [equipment]);
   useEffect(() => {
     const l = power?.power ? loadout(power.abilities ?? [], power.mastery ?? 1) : { skill: null, ultimate: null, transformation: null };
     powerKit.skill = l.skill; powerKit.ultimate = l.ultimate; powerKit.transformation = l.transformation;
@@ -162,7 +164,7 @@ export function Combat() {
       const r = stepEnemy(e, { x: player.x, z: player.z, alive }, dt);
       enemies[i] = r.enemy;
       if (r.hit > 0 && combat.invuln <= 0 && alive) {
-        const dmg = takeDamage(combat.cls, r.hit);
+        const dmg = takeDamage(combat.cls, r.hit, combat.def);
         combat.hp -= dmg; combat.hurt = 0.35; fx.shake = Math.min(0.6, fx.shake + 0.3);
         impact(player.x, 1, player.z, '#ff3b4a', 0.8); addFloat(player.x, 2.4, player.z, `-${dmg}`, '#ff6b6b');
         if (combat.hp <= 0) { combat.hp = 0; combat.dead = true; combat.deadT = 3; player.action = 'Death_A'; player.actionT = 3; addFloat(player.x, 3, player.z, 'Derrotado (demo: sem morte permanente)', '#ffd27a', true); }
