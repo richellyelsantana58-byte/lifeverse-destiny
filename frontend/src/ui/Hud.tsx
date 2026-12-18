@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { clockLabel, daylight } from '@engine/daynight';
 import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
 import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
-import { input, player, useUi, combat, type Panel } from '../store';
+import { PowerPanel } from '../account/PowerReveal';
+import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
+import { input, player, useUi, combat, powerKit, type Panel } from '../store';
 import { CLASS_KIT } from '@engine/combat';
 import { CLASSES, type ClassId } from '@engine/classes';
 import { npcStates } from '../game/Npcs';
@@ -73,11 +75,14 @@ function Vitals() {
 function CombatButtons() {
   useCombatTick();
   const kit = CLASS_KIT[combat.cls];
+  const sk = powerKit.skill ?? kit.skill, ul = powerKit.ultimate, tr = powerKit.transformation;
   const cd = (v: number, max: number) => ({ '--cd': `${Math.min(100, (v / max) * 100)}%` }) as React.CSSProperties;
   return (
     <>
       <button className="atk" onPointerDown={() => { input.attack = true; }}>Atacar<small>{kit.basic.name}</small></button>
-      <button className="skl" style={cd(combat.skillCd, kit.skill.cooldown)} disabled={combat.energy < kit.skill.cost} onPointerDown={() => { input.skill = true; }}>{kit.skill.name}<small>{kit.skill.cost} en</small></button>
+      <button className="skl" style={cd(combat.skillCd, sk.cooldown)} disabled={combat.energy < sk.cost} onPointerDown={() => { input.skill = true; }}>{sk.name}<small>{sk.cost} en</small></button>
+      {ul && <button className="skl ult" style={cd(combat.ultCd, ul.cooldown)} disabled={combat.energy < ul.cost} onPointerDown={() => { input.ultimate = true; }}>{ul.name}<small>{ul.cost} en</small></button>}
+      {tr && <button className={`skl form ${combat.formT > 0 ? 'on' : ''}`} style={cd(combat.formCd, tr.cooldown)} disabled={combat.energy < tr.cost} onPointerDown={() => { input.transform = true; }}>{tr.name}<small>{combat.formT > 0 ? `${combat.formT.toFixed(0)}s` : `${tr.cost} en`}</small></button>}
       <button className="dod" style={cd(combat.dodgeCd, 1.2)} onPointerDown={() => { input.dodge = true; }}>Esquiva</button>
     </>
   );
@@ -88,12 +93,14 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{panel === 'map' ? 'Mapa do Arquipélago' : panel === 'inventory' ? 'Inventário' : 'Personagem e opções'}</b>
+      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', character: 'Personagem e opções' })[panel]}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
         ? <ul>{items.map(([k, v]) => <li key={k}><span>{k}</span><b>×{v}</b></li>)}</ul>
         : <p>Vazio. Procure moedas pela cidade.</p>)}
+      {panel === 'power' && <PowerPanel />}
+      {panel === 'admin' && <AdminPanel />}
       {panel === 'character' && <>
         <AccountMenu />
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
@@ -110,6 +117,8 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 export function Hud() {
   const { ready, panel, prompt, dialog, hour, rain, sound, running, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
+  const hasPower = useUi((s) => !!s.power?.power);
+  const isAdmin = useUi((s) => s.email === ADMIN_EMAIL);
   const [place, setPlace] = useState('Ilha Aurora');
   useEffect(() => { const t = window.setInterval(() => setPlace(islandAt(player.x, player.z)?.name ?? 'Ponte sobre o mar'), 500); return () => window.clearInterval(t); }, []);
   useEffect(bindControls, []);
@@ -129,6 +138,8 @@ export function Hud() {
           <button onClick={() => set({ sound: !sound })}>{sound ? '🔊' : '🔇'}<span>Som</span></button>
           <button onClick={open('inventory')}>🎒<span>Itens</span></button>
           <button onClick={open('map')}>🗺️<span>Mapa</span></button>
+          {hasPower && <button onClick={open('power')}>✨<span>Poder</span></button>}
+          {isAdmin && <button onClick={open('admin')}>🛠️<span>Admin</span></button>}
           <button onClick={open('character')}>🧝<span>Menu</span></button>
         </nav>
       </div>

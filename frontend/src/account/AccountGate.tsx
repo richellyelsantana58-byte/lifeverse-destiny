@@ -8,6 +8,8 @@ import { defaultLook, sanitizeLook, type Appearance } from '@engine/appearance';
 import { Legal, type Doc } from './Legal';
 import { bindPreferences, getConsent, setConsent } from './consent';
 import { useUi } from '../store';
+import { PowerReveal } from './PowerReveal';
+import type { PowerInfo } from '@engine/powers';
 
 /** Só libera o mundo para quem tem sessão e já nasceu. Sem Supabase configurado, abre a demonstração. */
 export function AccountGate({ children }: { children: ReactNode }) {
@@ -15,6 +17,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const [recovering, setRecovering] = useState(false);
   const [needsBirth, setNeedsBirth] = useState(false);
   const [error, setError] = useState('');
+  const [needsPower, setNeedsPower] = useState(false);
   const [banner, setBanner] = useState(() => !!supabase && !getConsent());
   const character = useUi((s) => s.character);
   const doc = useUi((s) => s.doc);
@@ -38,7 +41,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') setRecovering(true);
       setUserId(session?.user.id ?? null);
-      if (!session) { useUi.getState().set({ character: null, look: null, editing: false, panel: null, ready: false, inventory: {}, collected: [] }); setNeedsBirth(false); }
+      useUi.getState().set({ email: session?.user.email?.toLowerCase() ?? null });
+      if (!session) { useUi.getState().set({ character: null, look: null, editing: false, panel: null, ready: false, inventory: {}, collected: [], power: null }); setNeedsBirth(false); }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -50,6 +54,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
     if (error) return setError(friendly(error.message));
     if (data) {
       const inv = await supabase.from('inventory').select('item, qty');
+      const pw = await supabase.rpc('my_power');
+      const info = pw.data as PowerInfo | null;
+      if (info?.power) useUi.getState().set({ power: info }); else setNeedsPower(true);
       useUi.getState().set({ character: data as Character, inventory: Object.fromEntries((inv.data ?? []).map((r) => [r.item, r.qty])) });
     } else setNeedsBirth(true);
   }, [userId]);
@@ -60,9 +67,10 @@ export function AccountGate({ children }: { children: ReactNode }) {
   else if (userId === undefined) view = <div className="loading">Carregando…</div>;
   else if (recovering) view = <AuthScreen initial="reset" onDoc={openDoc} onReset={() => setRecovering(false)} />;
   else if (!userId) view = <AuthScreen onDoc={openDoc} />;
+  else if (character && needsPower) view = <PowerReveal onDone={() => setNeedsPower(false)} />;
   else if (character && editing) view = <Customizer initial={look ?? defaultLook(character.traits.modelo)} onSave={saveLook} onCancel={() => setUi({ editing: false })} />;
   else if (character) view = children;
-  else if (needsBirth) view = <Birth onBorn={(c) => { setNeedsBirth(false); setUi({ character: c, editing: true, look: null }); }} />;
+  else if (needsBirth) view = <Birth onBorn={(c) => { setNeedsBirth(false); setNeedsPower(true); setUi({ character: c, editing: true, look: null }); }} />;
   else view = <div className="loading">{error || 'Procurando sua vida…'}{error && <button onClick={load}>Tentar de novo</button>}</div>;
 
   return (

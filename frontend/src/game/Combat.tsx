@@ -6,7 +6,8 @@ import { defaultLook } from '@engine/appearance';
 import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
 import { addFloat, addShape, emit, flash, fx, impact } from './fx';
-import { combat, input, player, useUi } from '../store';
+import { loadout } from '@engine/powers';
+import { combat, input, player, powerKit, useUi } from '../store';
 import { supabase, type Character } from '../account/supabase';
 import { addFloat as float } from './fx';
 
@@ -17,7 +18,7 @@ const SKELETON = { ...defaultLook('rogue'), hat: 'none', hair: 'natural', color:
 
 const fwd = () => ({ x: Math.sin(player.heading), z: Math.cos(player.heading) });
 function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) {
-  const { amount, crit } = rollDamage(BASE_DAMAGE, mult, combat.level);
+  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult, combat.level);
   const r = damageEnemy(e, amount);
   enemies[i] = r.enemy;
   impact(e.x, 1, e.z, crit ? '#ffd23c' : color, crit ? power * 1.4 : power);
@@ -118,12 +119,18 @@ export function Combat() {
   const orbs = useRef<THREE.Mesh[]>([]);
   const orbMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), []);
   const character = useUi((s) => s.character), demoClass = useUi((s) => s.demoClass);
+  const power = useUi((s) => s.power);
+  useEffect(() => {
+    const l = power?.power ? loadout(power.abilities ?? [], power.mastery ?? 1) : { skill: null, ultimate: null, transformation: null };
+    powerKit.skill = l.skill; powerKit.ultimate = l.ultimate; powerKit.transformation = l.transformation;
+  }, [power]);
   const cls = character?.char_class ?? demoClass, level = character?.level ?? 1;
   useEffect(() => { Object.assign(combat, { cls, level, maxHp: maxHp(cls, level) }); combat.hp = combat.maxHp; combat.energy = MAX_ENERGY; combat.dead = false; }, [cls, level]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), kit = CLASS_KIT[combat.cls];
-    for (const k of ['atkCd', 'skillCd', 'dodgeCd', 'dodgeT', 'invuln', 'hurt'] as const) combat[k] = Math.max(0, combat[k] - dt);
+    for (const k of ['atkCd', 'skillCd', 'ultCd', 'formCd', 'formT', 'dodgeCd', 'dodgeT', 'invuln', 'hurt'] as const) combat[k] = Math.max(0, combat[k] - dt);
+    if (combat.formT <= 0) combat.formMult = 1;
     player.actionT = Math.max(0, player.actionT - dt);
     combat.energy = Math.min(MAX_ENERGY, combat.energy + ENERGY_REGEN * dt);
 
@@ -132,13 +139,22 @@ export function Combat() {
       if (combat.deadT <= 0) { combat.dead = false; combat.hp = Math.round(combat.maxHp * 0.5); combat.respawn = true; combat.invuln = 2; }
     } else {
       if (input.attack && combat.atkCd <= 0 && player.actionT < 0.3) { combat.atkCd = kit.basic.cooldown; use(kit.basic); }
-      if (input.skill && combat.skillCd <= 0 && combat.energy >= kit.skill.cost) { combat.skillCd = kit.skill.cooldown; combat.energy -= kit.skill.cost; use(kit.skill); }
+      const sk = powerKit.skill ?? kit.skill;
+      if (input.skill && combat.skillCd <= 0 && combat.energy >= sk.cost) { combat.skillCd = sk.cooldown; combat.energy -= sk.cost; use(sk); }
       else if (input.skill && combat.skillCd <= 0) addFloat(player.x, 2.6, player.z, 'Sem energia', '#8fb0ff');
+      const ul = powerKit.ultimate;
+      if (input.ultimate && ul && combat.ultCd <= 0 && combat.energy >= ul.cost) { combat.ultCd = ul.cooldown; combat.energy -= ul.cost; use(ul); fx.shake = 0.6; }
+      const tr = powerKit.transformation;
+      if (input.transform && tr && combat.formCd <= 0 && combat.energy >= tr.cost) {
+        combat.formCd = tr.cooldown; combat.energy -= tr.cost; combat.formT = tr.duration; combat.formMult = tr.mult;
+        addShape({ type: 'ring', x: player.x, y: 0.15, z: player.z, rot: 0, color: tr.color, dur: 0.8, size: 4 }); flash(player.x, 2, player.z, tr.color, 120);
+        emit(player.x, 0.3, player.z, 60, { color: tr.color, speed: 3, life: 1, gravity: -2, up: 3, spread: 0.3 }); addFloat(player.x, 3, player.z, tr.name, tr.color, true);
+      }
       if (input.dodge && combat.dodgeCd <= 0) {
         combat.dodgeCd = DODGE.cooldown; combat.dodgeT = DODGE.time; combat.invuln = DODGE.invuln;
         emit(player.x, 0.3, player.z, 14, { color: '#cfe4ff', speed: 2, life: 0.4, gravity: 0 });
       }
-      input.attack = input.skill = input.dodge = false;
+      input.attack = input.skill = input.ultimate = input.transform = input.dodge = false;
     }
 
     const alive = !combat.dead;
