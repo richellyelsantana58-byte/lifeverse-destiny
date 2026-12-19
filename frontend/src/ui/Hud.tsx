@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { clockLabel, daylight } from '@engine/daynight';
 import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
 import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
+import { QUALITY, QUALITY_ORDER } from '@engine/quality';
+import { propBodies } from '../game/PhysProps';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
@@ -106,7 +108,9 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
       {panel === 'character' && <>
         <AccountMenu />
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
-        <label><input type="checkbox" checked={s.lowQuality} onChange={(e) => s.set({ lowQuality: e.target.checked })} /> Modo leve (celular fraco)</label>
+        <b>Qualidade gráfica</b>
+        <div className="row">{QUALITY_ORDER.map((q) => <button key={q} className={s.quality === q ? 'on' : ''} onClick={() => s.set({ quality: q })}>{QUALITY[q].label}</button>)}</div>
+        <small>BAIXO: celulares fracos · MÉDIO: celulares atuais · ALTO/ULTRA: celulares fortes e PC (sombras maiores, mais grama, pós-processamento).</small>
         {!s.character && <div className="row">{(Object.keys(CLASSES) as ClassId[]).map((c) => <button key={c} className={s.demoClass === c ? 'on' : ''} onClick={() => s.set({ demoClass: c })}>{CLASSES[c].name}</button>)}</div>}
         <div className="row">{([['Manhã', 8], ['Meio-dia', 12], ['Entardecer', 17.6], ['Noite', 22]] as const).map(([n, h]) =>
           <button key={n} onClick={() => s.set({ hour: h })}>{n}</button>)}</div>
@@ -129,7 +133,7 @@ export function Hud() {
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
   useEffect(() => {
     // acesso somente leitura para testes automatizados
-    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState };
+    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState, props: () => propBodies.map((b) => b.translation()) };
   }, []);
   if (!ready) return null;
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });

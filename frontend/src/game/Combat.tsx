@@ -5,7 +5,7 @@ import { BASE_DAMAGE, CLASS_KIT, damageEnemy, DODGE, ENEMY_SPAWNS, ENEMY_TYPES, 
 import { defaultLook } from '@engine/appearance';
 import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
-import { addFloat, addShape, emit, flash, fx, impact } from './fx';
+import { addFloat, addShape, debris, emit, flash, fx, impact } from './fx';
 import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
 import { combat, input, player, powerKit, useUi } from '../store';
@@ -27,6 +27,7 @@ function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) 
   if (r.killed) {
     combat.kills++;
     emit(e.x, 1, e.z, 40, { color: '#b8ffb0', speed: 6, life: 0.9, gravity: 2 });
+    debris.push({ x: e.x, y: 1.2, z: e.z, count: e.kind === 'golem' ? 8 : 4, color: e.kind === 'slime' ? '#5be37a' : e.kind === 'golem' ? '#7a6f66' : '#e8e2d0' });
     const ui = useUi.getState();
     if (supabase && ui.character) {
       // com conta: o servidor concede XP, Essência e missões

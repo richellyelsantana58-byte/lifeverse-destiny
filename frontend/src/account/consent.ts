@@ -1,4 +1,5 @@
 import { useUi } from '../store';
+import { isQuality } from '@engine/quality';
 
 const CONSENT = 'lv-consent', PREFS = 'lv-prefs';
 export type Consent = 'essential' | 'preferences';
@@ -10,16 +11,16 @@ export function setConsent(c: Consent) {
   if (c === 'preferences') save();
 }
 function save() {
-  const { rain, lowQuality } = useUi.getState();
-  safe(() => localStorage.setItem(PREFS, JSON.stringify({ rain, lowQuality })), undefined);
+  const { rain, quality } = useUi.getState();
+  safe(() => localStorage.setItem(PREFS, JSON.stringify({ rain, quality })), undefined);
 }
 /** Restaura e mantém as preferências gráficas somente com consentimento. */
 export function bindPreferences() {
   if (getConsent() === 'preferences') {
     const p = safe(() => JSON.parse(localStorage.getItem(PREFS) ?? '{}'), {});
-    useUi.getState().set({ rain: !!p.rain, lowQuality: !!p.lowQuality });
+    useUi.getState().set({ rain: !!p.rain, ...(isQuality(p.quality) ? { quality: p.quality } : {}) });
   }
   return useUi.subscribe((s, prev) => {
-    if (getConsent() === 'preferences' && (s.rain !== prev.rain || s.lowQuality !== prev.lowQuality)) save();
+    if (getConsent() === 'preferences' && (s.rain !== prev.rain || s.quality !== prev.quality)) save();
   });
 }

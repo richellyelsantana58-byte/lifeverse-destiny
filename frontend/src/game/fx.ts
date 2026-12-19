@@ -40,3 +40,6 @@ export function impact(x: number, y: number, z: number, color: string, power = 1
   flash(x, y + 0.5, z, color, 40 * power);
   fx.shake = Math.min(0.5, fx.shake + 0.08 * power);
 }
+
+/** Fila de pedaços físicos a lançar (consumida por PhysProps). */
+export const debris: { x: number; y: number; z: number; count: number; color: string }[] = [];

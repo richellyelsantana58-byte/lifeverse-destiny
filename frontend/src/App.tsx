@@ -5,7 +5,7 @@ import { Scene } from './game/Scene';
 import { Hud } from './ui/Hud';
 import { Rotate } from './ui/Rotate';
 import { AccountGate } from './account/AccountGate';
-import { useUi } from './store';
+import { useQ, useUi } from './store';
 
 class Boundary extends Component<{ children: ReactNode }, { error?: string }> {
   state: { error?: string } = {};
@@ -21,11 +21,11 @@ export function App() {
 }
 
 function Game() {
-  const low = useUi((s) => s.lowQuality);
+  const q = useQ();
   const ready = useUi((s) => s.ready);
   return (
     <>
-      <Canvas shadows dpr={low ? 0.8 : [1, 1.5]} camera={{ fov: 60, near: 0.2, far: 900 }} gl={{ antialias: !low, powerPreference: 'high-performance' }}>
+      <Canvas shadows={q.shadows} dpr={q.dpr} camera={{ fov: 60, near: 0.2, far: 900 }} gl={{ antialias: false, powerPreference: 'high-performance' }}>
         <Suspense fallback={null}>
           <Physics timeStep={1 / 60}>
             <Scene />

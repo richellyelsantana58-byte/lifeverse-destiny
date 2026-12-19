@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { advance, daylight, sunElevation } from '@engine/daynight';
 import { PLAZA } from '@engine/world';
-import { player, useUi, worldClock } from '../store';
+import { player, useQ, useUi, worldClock } from '../store';
 
 const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894');
 
@@ -50,7 +50,7 @@ function Fountain() {
 
 export function Atmosphere() {
   const rain = useUi((s) => s.rain);
-  const low = useUi((s) => s.lowQuality);
+  const q = useQ();
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
   const lamps = useRef<THREE.Group>(null);
@@ -97,7 +97,7 @@ export function Atmosphere() {
     <>
       <primitive object={sunTarget} />
       <hemisphereLight ref={hemi} args={['#cfe4ff', '#54663f', 1]} />
-      <directionalLight ref={sun} target={sunTarget} castShadow={!low} shadow-mapSize={[1024, 1024]} shadow-camera-left={-28} shadow-camera-right={28}
+      <directionalLight ref={sun} target={sunTarget} castShadow={q.shadows} shadow-mapSize={[q.shadowMap, q.shadowMap]} shadow-camera-left={-28} shadow-camera-right={28}
         shadow-camera-top={28} shadow-camera-bottom={-28} shadow-camera-far={90} shadow-bias={-0.0004} shadow-normalBias={0.05} />
       <points ref={stars} geometry={starGeo}><pointsMaterial color="#ffffff" size={1.6} sizeAttenuation={false} fog={false} /></points>
       {/* lâmpadas: esferas emissivas + só duas luzes reais, para poupar o celular */}

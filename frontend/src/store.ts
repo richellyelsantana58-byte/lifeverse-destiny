@@ -7,18 +7,19 @@ import type { Character } from './account/supabase';
 import type { Doc } from './account/Legal';
 import type { Wallet } from './account/Shop';
 import type { PowerInfo } from '@engine/powers';
+import { defaultQuality, QUALITY, type QualityId, type QualitySettings } from '@engine/quality';
 import type { Ability } from '@engine/combat';
 
 export type Panel = 'inventory' | 'map' | 'character' | 'power' | 'admin' | 'shop' | null;
 interface Ui {
   ready: boolean; panel: Panel; prompt: string | null; dialog: { name: string; text: string } | null;
-  inventory: Inventory; collected: number[]; rain: boolean; sound: boolean; lowQuality: boolean;
+  inventory: Inventory; collected: number[]; rain: boolean; sound: boolean; quality: QualityId;
   running: boolean; hour: number; character: Character | null; doc: Doc | null; look: Appearance | null; editing: boolean; demoClass: ClassId; power: PowerInfo | null; email: string | null; wallet: Wallet | null; dead: { name: string; level: number } | null;
   set: (p: Partial<Ui>) => void; collect: (i: number) => void;
 }
 export const useUi = create<Ui>((set) => ({
   ready: false, panel: null, prompt: null, dialog: null, inventory: {}, collected: [],
-  rain: false, sound: false, lowQuality: false, running: false, hour: 9, character: null, doc: null, look: null, editing: false, demoClass: 'guerreiro', power: null, email: null, wallet: null, dead: null,
+  rain: false, sound: false, quality: defaultQuality(typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)), running: false, hour: 9, character: null, doc: null, look: null, editing: false, demoClass: 'guerreiro', power: null, email: null, wallet: null, dead: null,
   set: (p) => set(p),
   collect: (i) => set((s) => (s.collected.includes(i) ? s : { collected: [...s.collected, i], inventory: addItem(s.inventory, 'Moeda antiga') })),
 }));
@@ -34,3 +35,6 @@ export const powerKit = { skill: null as Ability | null, ultimate: null as Abili
 
 /** Hora contínua do mundo (o `hour` do painel só muda a cada 10 minutos de jogo). */
 export const worldClock = { hour: 9 };
+
+/** Configurações do perfil gráfico atual. */
+export const useQ = (): QualitySettings => QUALITY[useUi((s) => s.quality)];

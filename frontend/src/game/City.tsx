@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, type Box, type Placement } from '@engine/world';
 import { useModel } from './assets';
+import { windify } from './shaders';
+import { GROUND_SURFACES, makeSurface } from './textures';
+import { useQ } from '../store';
 
 /** Uma InstancedMesh por malha de cada modelo: poucas draw calls mesmo com muitas peças. */
 function Instances({ geometry, material, matrices, shadow }: { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; matrices: THREE.Matrix4[]; shadow: boolean }) {
@@ -41,7 +44,8 @@ function Models({ list, shadow }: { list: Placement[]; shadow: boolean }) {
 const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 2, 6);
 const crownGeo = new THREE.ConeGeometry(1.5, 3.6, 7);
 const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a32' });
-const crownMat = new THREE.MeshLambertMaterial({ color: '#2f7d4a' });
+const crownMat = windify(new THREE.MeshLambertMaterial({ color: '#2f7d4a' }), 1.2, 3.6);
+const crownStill = new THREE.MeshLambertMaterial({ color: '#2f7d4a' });
 const treeMatrices = (y: number) => trees.map((t) => new THREE.Matrix4().compose(
   new THREE.Vector3(t.x, y * t.s, t.z), new THREE.Quaternion(), new THREE.Vector3(t.s, t.s, t.s)));
 
@@ -67,6 +71,9 @@ const castleBoxes: Box[] = [[0, -80, 14, 1], [-14, -73, 1, 7], [14, -73, 1, 7], 
   .map(([x, z, hx, hz]) => ({ x, y: 4, z, hx, hy: 4, hz }));
 
 export function City({ low }: { low: boolean }) {
+  const q = useQ();
+  const plaza = useMemo(() => { if (!q.proceduralTextures) return new THREE.MeshLambertMaterial({ color: '#c9b89a' }); const t = makeSurface(GROUND_SURFACES.pedra); t.map.repeat.set(5, 5); t.normal.repeat.set(5, 5);
+    return new THREE.MeshStandardMaterial({ map: t.map, normalMap: q.normalMaps ? t.normal : null, roughness: 0.9, color: '#e8dcc0' }); }, [q.proceduralTextures, q.normalMaps]);
   return (
     <>
       <RigidBody type="fixed" colliders={false}>
@@ -78,7 +85,7 @@ export function City({ low }: { low: boolean }) {
         {/* degraus para testar autostep */}
         {[0, 1, 2].map((k) => <CuboidCollider key={k} args={[2, 0.15 * (k + 1), 0.4]} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} />)}
       </RigidBody>
-      <mesh rotation-x={-Math.PI / 2} position={[PLAZA.x, 0.015, PLAZA.z]} receiveShadow><planeGeometry args={[20, 20]} /><meshLambertMaterial color="#c9b89a" /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position={[PLAZA.x, 0.015, PLAZA.z]} receiveShadow><planeGeometry args={[20, 20]} /><primitive object={plaza} attach="material" /></mesh>
       {[0, 1, 2].map((k) => (
         <mesh key={k} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} castShadow receiveShadow><boxGeometry args={[4, 0.3 * (k + 1), 0.8]} /><meshLambertMaterial color="#a89a86" /></mesh>
       ))}
@@ -86,7 +93,7 @@ export function City({ low }: { low: boolean }) {
       <Models list={buildings} shadow={!low} />
       <Models list={props} shadow={!low} />
       <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
-      <Instances geometry={crownGeo} material={crownMat} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
+      <Instances geometry={crownGeo} material={q.windSway ? crownMat : crownStill} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
       <Castle />
     </>
   );

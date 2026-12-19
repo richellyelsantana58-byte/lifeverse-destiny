@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { daylight, sunElevation } from '@engine/daynight';
-import { player, useUi, worldClock } from '../store';
+import { player, useQ, useUi, worldClock } from '../store';
 
 const vert = `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const frag = `
@@ -66,7 +66,7 @@ function Fireflies() {
 }
 
 export function Sky() {
-  const low = useUi((s) => s.lowQuality);
+  const q = useQ();
   const mesh = useRef<THREE.Mesh>(null);
   const uniforms = useMemo(() => ({ top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color('#ffe2a8') }, night: { value: 0 }, grey: { value: 0 } }), []);
   useFrame(() => {
@@ -86,8 +86,8 @@ export function Sky() {
         <sphereGeometry args={[700, 32, 16]} />
         <shaderMaterial vertexShader={vert} fragmentShader={frag} uniforms={uniforms} side={THREE.BackSide} depthWrite={false} fog={false} />
       </mesh>
-      {!low && <Clouds />}
-      {!low && <Fireflies />}
+      {q.clouds && <Clouds />}
+      {q.fireflies && <Fireflies />}
     </>
   );
 }

@@ -16,3 +16,11 @@
    ajuste automático. Nunca forçar ULTRA em aparelho incapaz.
 7. Multiplayer: validação no servidor, sincronia, interpolação e previsão, proteção contra trapaça.
 8. Regra: medir desempenho e fazer demonstração real antes; nada simulado; testar em Android e PC.
+
+## Estado atual (implementado em 19/12/2026)
+- Perfis de qualidade BAIXO, MÉDIO, ALTO e ULTRA (`game-engine/src/quality.ts`), com seletor no menu. O PERSONALIZADO ainda não existe.
+- Pós-processamento: bloom, tom de cor ACES, vinheta, SMAA e oclusão ambiente (N8AO, só ULTRA).
+- Texturas procedurais com mapa de relevo (grama, areia, neve, rocha, pedra, madeira), geradas no navegador.
+- Shaders: vento nas copas de árvores e grama instanciada, mar com ondas, fresnel, brilho do sol e espuma, céu com sol e lua.
+- Física: caixotes e barris dinâmicos empurráveis (Rapier) e pedaços que voam quando um inimigo morre.
+- Falta: ragdoll, veículos, IK de pés, cabelo e roupa simulados, terreno com relevo, modelos e texturas realistas (precisam de arte externa), medição em celular Android real.
