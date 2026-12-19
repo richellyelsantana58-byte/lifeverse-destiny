@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { detailify } from './detail';
 
 /** Cabelos, chapéus e acessórios próprios, em coordenadas do osso (cabeça começa em y=0 no pescoço). */
-const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra });
+const mat = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) => detailify(new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...extra }), (extra.metalness ?? 0) >= 0.4 ? 'metal' : 'fabric', true);
+const hairMat = (color: string) => detailify(new THREE.MeshStandardMaterial({ color, roughness: 0.55 }), 'hair', true);
 const sphere = new THREE.SphereGeometry(1, 16, 12), cone = new THREE.ConeGeometry(1, 1, 8), box = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), torus = new THREE.TorusGeometry(1, 0.12, 8, 28);
 function add(g: THREE.Group, geo: THREE.BufferGeometry, m: THREE.Material, pos: number[], scale: number[], rot: number[] = [0, 0, 0]) {
@@ -13,7 +15,7 @@ const TOP = 0.98;
 
 export function hair(style: string, color: string) {
   if (style === 'natural') return null;
-  const g = new THREE.Group(), m = mat(color);
+  const g = new THREE.Group(), m = hairMat(color);
   const scalp = () => add(g, sphere, m, [0, TOP - 0.22, -0.12], [0.56, 0.36, 0.52]);
   if (style === 'espetado') { scalp(); for (let i = 0; i < 11; i++) { const a = i * 2.4, r = 0.12 + (i % 3) * 0.13; add(g, cone, m, [Math.cos(a) * r, TOP + 0.12, Math.sin(a) * r - 0.1], [0.13, 0.36, 0.13], [Math.sin(a) * r * 1.6, 0, -Math.cos(a) * r * 1.6]); } }
   if (style === 'longo') { scalp(); add(g, sphere, m, [0, 0.35, -0.42], [0.55, 0.72, 0.24]); for (const s of [-1, 1]) add(g, sphere, m, [s * 0.5, 0.42, -0.08], [0.14, 0.55, 0.24]); }

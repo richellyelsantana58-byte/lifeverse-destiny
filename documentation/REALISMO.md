@@ -21,6 +21,7 @@
 - Perfis de qualidade BAIXO, MÉDIO, ALTO e ULTRA (`game-engine/src/quality.ts`), com seletor no menu. O PERSONALIZADO ainda não existe.
 - Pós-processamento: bloom, tom de cor ACES, vinheta, SMAA e oclusão ambiente (N8AO, só ULTRA).
 - Texturas procedurais com mapa de relevo (grama, areia, neve, rocha, pedra, madeira), geradas no navegador.
+- Shader de detalhe de superfície (`game/detail.ts`): tijolo e sujeira nas construções, grão no asfalto, trama de tecido, poros e brilho suave na pele, fios no cabelo e riscos no metal, com relevo por gradiente; desligado em BAIXO.
 - Shaders: vento nas copas de árvores e grama instanciada, mar com ondas, fresnel, brilho do sol e espuma, céu com sol e lua.
 - Física: caixotes e barris dinâmicos empurráveis (Rapier) e pedaços que voam quando um inimigo morre.
 - Falta: ragdoll, veículos, IK de pés, cabelo e roupa simulados, terreno com relevo, modelos e texturas realistas (precisam de arte externa), medição em celular Android real.

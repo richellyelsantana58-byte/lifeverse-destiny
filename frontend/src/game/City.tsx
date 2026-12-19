@@ -4,6 +4,7 @@ import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier
 import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, type Box, type Placement } from '@engine/world';
 import { useModel } from './assets';
 import { windify } from './shaders';
+import { detailify, type DetailKind } from './detail';
 import { GROUND_SURFACES, makeSurface } from './textures';
 import { useQ } from '../store';
 
@@ -24,7 +25,14 @@ const place = (p: Placement) => new THREE.Matrix4().compose(
   new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rot),
   new THREE.Vector3(p.scale, p.sy ?? p.scale, p.scale));
 
-function Models({ list, shadow }: { list: Placement[]; shadow: boolean }) {
+const detailCache = new Map<string, THREE.Material>();
+/** Cada tipo de superfície recebe uma cópia do material do GLB com o shader de detalhe correspondente. */
+function detailed(m: THREE.Material | THREE.Material[], kind: DetailKind): THREE.Material | THREE.Material[] {
+  const one = (x: THREE.Material) => { const k = `${x.uuid}${kind}`; let c = detailCache.get(k); if (!c) { c = detailify(x.clone() as THREE.MeshStandardMaterial, kind); detailCache.set(k, c); } return c; };
+  return Array.isArray(m) ? m.map(one) : one(m);
+}
+
+function Models({ list, shadow, kind }: { list: Placement[]; shadow: boolean; kind: DetailKind }) {
   const { scene } = useModel('city');
   const parts = useMemo(() => {
     scene.updateMatrixWorld(true);
@@ -35,15 +43,17 @@ function Models({ list, shadow }: { list: Placement[]; shadow: boolean }) {
       if (!node) throw new Error(`Modelo ausente: ${model}`);
       const meshes: THREE.Mesh[] = [];
       node.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-      return meshes.map((mesh) => ({ key: model + mesh.uuid, mesh, matrices: ps.map((p) => place(p).multiply(mesh.matrixWorld)) }));
+      return meshes.map((mesh) => ({ key: model + mesh.uuid, mesh, material: detailed(mesh.material, kind), matrices: ps.map((p) => place(p).multiply(mesh.matrixWorld)) }));
     });
-  }, [scene, list]);
-  return <>{parts.map((x) => <Instances key={x.key} geometry={x.mesh.geometry} material={x.mesh.material} matrices={x.matrices} shadow={shadow} />)}</>;
+  }, [scene, list, kind]);
+  return <>{parts.map((x) => <Instances key={x.key} geometry={x.mesh.geometry} material={x.material} matrices={x.matrices} shadow={shadow} />)}</>;
 }
 
 const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 2, 6);
 const crownGeo = new THREE.ConeGeometry(1.5, 3.6, 7);
-const trunkMat = new THREE.MeshLambertMaterial({ color: '#6b4a32' });
+const trunkMat = detailify(new THREE.MeshStandardMaterial({ color: '#6b4a32', roughness: 0.95 }), 'prop');
+const castleWall = detailify(new THREE.MeshStandardMaterial({ color: '#b9b4c7', roughness: 0.9 }), 'wall');
+const castleBlock = detailify(new THREE.MeshStandardMaterial({ color: '#a9a3b8', roughness: 0.9 }), 'wall');
 const crownMat = windify(new THREE.MeshLambertMaterial({ color: '#2f7d4a' }), 1.2, 3.6);
 const crownStill = new THREE.MeshLambertMaterial({ color: '#2f7d4a' });
 const treeMatrices = (y: number) => trees.map((t) => new THREE.Matrix4().compose(
@@ -57,12 +67,12 @@ function Castle() {
     <group>
       {towers.map(([x, z]) => (
         <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position-y={7} castShadow><cylinderGeometry args={[3, 3.4, 14, 10]} /><meshLambertMaterial color="#b9b4c7" /></mesh>
+          <mesh position-y={7} castShadow><cylinderGeometry args={[3, 3.4, 14, 10]} /><primitive object={castleWall} attach="material" /></mesh>
           <mesh position-y={16.5}><coneGeometry args={[4, 5, 10]} /><meshLambertMaterial color="#5b4b9a" /></mesh>
         </group>
       ))}
       {[[0, -80, 28, 2], [-14, -73, 2, 14], [14, -73, 2, 14], [-8.5, -66, 9, 2], [8.5, -66, 9, 2]].map(([x, z, w, d]) => (
-        <mesh key={`${x}${z}`} position={[x, 4, z]} castShadow receiveShadow><boxGeometry args={[w, 8, d]} /><meshLambertMaterial color="#a9a3b8" /></mesh>
+        <mesh key={`${x}${z}`} position={[x, 4, z]} castShadow receiveShadow><boxGeometry args={[w, 8, d]} /><primitive object={castleBlock} attach="material" /></mesh>
       ))}
     </group>
   );
@@ -89,9 +99,9 @@ export function City({ low }: { low: boolean }) {
       {[0, 1, 2].map((k) => (
         <mesh key={k} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} castShadow receiveShadow><boxGeometry args={[4, 0.3 * (k + 1), 0.8]} /><meshLambertMaterial color="#a89a86" /></mesh>
       ))}
-      <Models list={roads} shadow={false} />
-      <Models list={buildings} shadow={!low} />
-      <Models list={props} shadow={!low} />
+      <Models list={roads} shadow={false} kind="road" />
+      <Models list={buildings} shadow={!low} kind="wall" />
+      <Models list={props} shadow={!low} kind="prop" />
       <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
       <Instances geometry={crownGeo} material={q.windSway ? crownMat : crownStill} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
       <Castle />

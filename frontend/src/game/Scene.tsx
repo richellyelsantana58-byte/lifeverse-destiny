@@ -14,10 +14,14 @@ import { Grass } from './Grass';
 import { PhysProps } from './PhysProps';
 import { Post } from './Post';
 import { wind } from './shaders';
+import { detail } from './detail';
+import { useQ } from '../store';
 
 export function Scene() {
   const low = useUi((s) => s.quality === 'baixo');
   useEffect(() => { useUi.getState().set({ ready: true }); }, []);
+  const q = useQ();
+  useEffect(() => { detail.amount.value = q.proceduralTextures ? 1 : 0; detail.bump.value = q.normalMaps ? 1 : 0; }, [q.proceduralTextures, q.normalMaps]);
   useFrame(({ clock }) => { wind.time.value = clock.elapsedTime; wind.strength.value = useUi.getState().rain ? 2.2 : 1; });
   return (
     <>

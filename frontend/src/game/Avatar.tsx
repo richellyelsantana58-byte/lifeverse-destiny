@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { COLORS, HAIR_COLORS, SETS, SIZE, type Appearance, type SetName } from '@engine/appearance';
 import { useModel } from './assets';
+import { detailify } from './detail';
 import { accessory, hair, hat, outfit, weapon } from './parts';
 
 type Gltfs = Record<SetName, THREE.Object3D>;
@@ -32,6 +33,10 @@ function assemble(sources: Gltfs, look: Appearance, armed?: string) {
     const bones = mesh.skeleton.bones.map((b) => bone(b.name) as THREE.Bone);
     mesh.bind(new THREE.Skeleton(bones, mesh.skeleton.boneInverses), mesh.bindMatrix);
     if (part !== 'Head') tint(mesh, clothes);
+    // detalhe de superfície: pele na cabeça, trama de tecido no corpo/braços/pernas (coordenadas locais: não "nada" na animação)
+    const sm = mesh as THREE.Mesh;
+    if (!made.includes(sm.material as THREE.Material)) { sm.material = (sm.material as THREE.Material).clone(); made.push(sm.material as THREE.Material); }
+    detailify(sm.material as THREE.MeshStandardMaterial, part === 'Head' ? 'skin' : 'fabric', true);
     chosen.push(mesh);
   }
   const rigid: [THREE.Object3D, string][] = [];
