@@ -23,6 +23,7 @@ const MESSAGES: [RegExp, string][] = [
   [/SALDO_INSUFICIENTE/, 'Saldo insuficiente.'], [/JA_POSSUI/, 'Você já possui este item.'], [/ITEM_INVALIDO/, 'Item inválido.'],
   [/ESSENCIA_INSUFICIENTE/, 'Você não tem Essência suficiente.'], [/NIVEL_INSUFICIENTE/, 'Nível insuficiente para este emprego.'],
   [/SALARIO_EM_ESPERA/, 'O salário ainda não está disponível.'], [/SEM_EMPREGO/, 'Aceite um emprego primeiro.'],
+  [/RENASCER_EM_ESPERA/, 'Ainda é cedo: o renascimento pago só libera depois de 30 dias de vida.'], [/PROTECAO_DE_NASCIMENTO/, 'Proteção de recém-nascido.'],
   [/fetch|network/i, 'Sem conexão. Verifique a internet.'],
 ];
 export const friendly = (message: string) => MESSAGES.find(([re]) => re.test(message))?.[1] ?? 'Não foi possível concluir. Tente novamente.';

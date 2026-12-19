@@ -13,12 +13,12 @@ export type Panel = 'inventory' | 'map' | 'character' | 'power' | 'admin' | 'sho
 interface Ui {
   ready: boolean; panel: Panel; prompt: string | null; dialog: { name: string; text: string } | null;
   inventory: Inventory; collected: number[]; rain: boolean; sound: boolean; lowQuality: boolean;
-  running: boolean; hour: number; character: Character | null; doc: Doc | null; look: Appearance | null; editing: boolean; demoClass: ClassId; power: PowerInfo | null; email: string | null; wallet: Wallet | null;
+  running: boolean; hour: number; character: Character | null; doc: Doc | null; look: Appearance | null; editing: boolean; demoClass: ClassId; power: PowerInfo | null; email: string | null; wallet: Wallet | null; dead: { name: string; level: number } | null;
   set: (p: Partial<Ui>) => void; collect: (i: number) => void;
 }
 export const useUi = create<Ui>((set) => ({
   ready: false, panel: null, prompt: null, dialog: null, inventory: {}, collected: [],
-  rain: false, sound: false, lowQuality: false, running: false, hour: 9, character: null, doc: null, look: null, editing: false, demoClass: 'guerreiro', power: null, email: null, wallet: null,
+  rain: false, sound: false, lowQuality: false, running: false, hour: 9, character: null, doc: null, look: null, editing: false, demoClass: 'guerreiro', power: null, email: null, wallet: null, dead: null,
   set: (p) => set(p),
   collect: (i) => set((s) => (s.collected.includes(i) ? s : { collected: [...s.collected, i], inventory: addItem(s.inventory, 'Moeda antiga') })),
 }));

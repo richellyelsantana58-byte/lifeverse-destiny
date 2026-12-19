@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendly, supabase } from './supabase';
 import { useUi } from '../store';
+import { REROLL_PRICE, REROLL_COOLDOWN_DAYS } from '@engine/rules';
 import { ESSENCE_PRICE, ITEMS, JOBS, SALARY_COOLDOWN_S, netSalary, type Equipment, type ItemId, type JobId } from '@engine/economy';
 
 export interface Wallet { balance: number; inventory: Record<string, number>; equipment: Equipment; job: JobId | null; last_salary_at: string | null }
@@ -42,6 +43,9 @@ export function Shop() {
       <ul>{(Object.entries(JOBS) as [JobId, (typeof JOBS)[JobId]][]).map(([id, j]) => (
         <li key={id}><span>{j.name}<small> {j.salary}/5min (líquido {netSalary(j.salary)}) · nível {j.minLevel}</small></span>
           {wallet.job === id ? <b>Atual</b> : <button disabled={busy || level < j.minLevel} onClick={() => call('take_job', { job: id })}>{level < j.minLevel ? `nível ${j.minLevel}` : 'Aceitar'}</button>}</li>))}</ul>
+      <b>Renascimento</b>
+      <small>Uma nova roleta só vem com a morte ou pagando {fmt(REROLL_PRICE)} moedas, depois de {REROLL_COOLDOWN_DAYS} dias de vida. O personagem atual termina.</small>
+      <button disabled={busy || wallet.balance < REROLL_PRICE} onClick={async () => { if (confirm('Isso encerra este personagem para sempre. Continuar?')) { setBusy(true); const { data, error } = await supabase!.rpc('rebirth_by_payment'); setBusy(false); if (error) setMsg(friendly(error.message)); else set({ dead: data as { name: string; level: number } }); } }}>Renascer pagando</button>
       {wallet.job && <button disabled={busy || left > 0} onClick={() => call('claim_salary')}>{left > 0 ? `Salário em ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Receber salário'}</button>}
     </div>
   );

@@ -14,3 +14,11 @@ Nova roleta somente em: **1) morte** ou **2) pagamento muito caro**.
 - Fora de arena: modo matar desativado, ninguém causa dano a ninguém.
 - Arena: os dois precisam aceitar o mesmo duelo. Padrão é treino (sem morte); mortal só se os dois confirmarem.
 - Para o servidor (Fase 7): desconexão durante duelo nunca mata; NPC ou objeto não pode ser usado para matar fora da arena.
+
+## Morte permanente e renascimento (implementado no servidor, migração 007)
+- Morte em combate chama `die()`: o personagem é encerrado e desvinculado da conta, e a conta ganha **um** direito de renascer.
+- Proteção: nada de morte nos primeiros 30 s de vida. Falha de rede ou erro técnico só faz o personagem reaparecer; nunca mata de vez.
+- Renascimento pago (`rebirth_by_payment`): 1.000.000 moedas fictícias, só após 30 dias de vida. Os valores ficam em `settings`.
+- Sem morte ou pagamento não existe nova roleta (`NASCIMENTO_JA_USADO`). A interruptor `permadeath` em `settings` desliga a morte.
+- Vidas anteriores ficam em `private.past_lives` (`my_past_lives()`).
+- Pendente: PvP só em arena ou com modo matar desligado (precisa de multiplayer); legado/herança entre vidas.

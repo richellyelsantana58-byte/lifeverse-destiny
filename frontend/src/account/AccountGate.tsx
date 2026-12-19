@@ -8,6 +8,7 @@ import { defaultLook, sanitizeLook, type Appearance } from '@engine/appearance';
 import { Legal, type Doc } from './Legal';
 import { bindPreferences, getConsent, setConsent } from './consent';
 import { useUi } from '../store';
+import { DeathScreen } from './DeathScreen';
 import { PowerReveal } from './PowerReveal';
 import type { PowerInfo } from '@engine/powers';
 
@@ -21,6 +22,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const [banner, setBanner] = useState(() => !!supabase && !getConsent());
   const character = useUi((s) => s.character);
   const doc = useUi((s) => s.doc);
+  const dead = useUi((s) => s.dead);
   const setUi = useUi((s) => s.set);
   const openDoc = (d: Doc | null) => setUi({ doc: d });
 
@@ -67,6 +69,7 @@ export function AccountGate({ children }: { children: ReactNode }) {
   else if (userId === undefined) view = <div className="loading">Carregando…</div>;
   else if (recovering) view = <AuthScreen initial="reset" onDoc={openDoc} onReset={() => setRecovering(false)} />;
   else if (!userId) view = <AuthScreen onDoc={openDoc} />;
+  else if (dead) view = <DeathScreen onReborn={() => { setUi({ dead: null, character: null, look: null, editing: false, panel: null, ready: false, inventory: {}, collected: [], power: null, wallet: null }); setNeedsPower(false); setNeedsBirth(true); }} />;
   else if (character && needsPower) view = <PowerReveal onDone={() => setNeedsPower(false)} />;
   else if (character && editing) view = <Customizer initial={look ?? defaultLook(character.traits.modelo)} onSave={saveLook} onCancel={() => setUi({ editing: false })} />;
   else if (character) view = children;

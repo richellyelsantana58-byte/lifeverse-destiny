@@ -167,7 +167,14 @@ export function Combat() {
         const dmg = takeDamage(combat.cls, r.hit, combat.def);
         combat.hp -= dmg; combat.hurt = 0.35; fx.shake = Math.min(0.6, fx.shake + 0.3);
         impact(player.x, 1, player.z, '#ff3b4a', 0.8); addFloat(player.x, 2.4, player.z, `-${dmg}`, '#ff6b6b');
-        if (combat.hp <= 0) { combat.hp = 0; combat.dead = true; combat.deadT = 3; player.action = 'Death_A'; player.actionT = 3; addFloat(player.x, 3, player.z, 'Derrotado (demo: sem morte permanente)', '#ffd27a', true); }
+        if (combat.hp <= 0) { combat.hp = 0; combat.dead = true; combat.deadT = 3; player.action = 'Death_A'; player.actionT = 3;
+          const ui = useUi.getState();
+          if (supabase && ui.character) {
+            // morte permanente decidida pelo servidor; qualquer falha técnica só faz reaparecer (nunca mata de vez)
+            addFloat(player.x, 3, player.z, 'Sua vida chegou ao fim…', '#ff8a8a', true);
+            void supabase.rpc('die').then(({ data, error }) => { if (!error && data) useUi.getState().set({ dead: data as { name: string; level: number } }); });
+          } else addFloat(player.x, 3, player.z, 'Derrotado (demo: sem morte permanente)', '#ffd27a', true);
+        }
       } else if (r.hit > 0) addFloat(player.x, 2.4, player.z, 'Esquivou!', '#9fe8ff');
     });
 
