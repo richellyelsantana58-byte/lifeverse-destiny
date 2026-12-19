@@ -1,25 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BASE_DAMAGE, CLASS_KIT, damageEnemy, DODGE, ENEMY_SPAWNS, ENEMY_TYPES, ENERGY_REGEN, inArc, MAX_ENERGY, maxHp, rollDamage, spawnEnemy, stepEnemy, takeDamage, type Ability, type Enemy } from '@engine/combat';
+import { BASE_DAMAGE, CLASS_KIT, damageEnemy, DODGE, ENEMY_LEVEL, ENEMY_SPAWNS, ENEMY_TYPES, ENERGY_REGEN, inArc, MAX_ENERGY, maxHp, rollDamage, spawnEnemy, stepEnemy, takeDamage, type Ability, type Enemy } from '@engine/combat';
 import { defaultLook } from '@engine/appearance';
 import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
 import { addFloat, addShape, debris, emit, flash, fx, impact } from './fx';
 import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
-import { combat, input, player, powerKit, useUi } from '../store';
+import { artFx, combat, input, observeInfo, player, powerKit, useUi } from '../store';
+import { artLevels, trainArt } from './arts';
+import { ARTS, auraArmor, auraDamage, auraEnergyPerSec, enemyDps, forecast, foresightSlow, isExposed, observeEnergyPerSec, observeRange, observeReveals, playerDps, sovereignAffects, sovereignRadius, sovereignStun, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, VERDICT_COLOR, VERDICT_TEXT, weakPointMult } from '@engine/haki';
 import { supabase, type Character } from '../account/supabase';
 import { addFloat as float } from './fx';
 
-const enemies: Enemy[] = ENEMY_SPAWNS.map(([k, x, z], i) => spawnEnemy(`e${i}`, k, x, z));
+export const enemies: Enemy[] = ENEMY_SPAWNS.map(([k, x, z], i) => spawnEnemy(`e${i}`, k, x, z));
 interface Shot { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; crit: boolean; color: string; radius: number; alive: boolean }
 const shots: Shot[] = [];
 const SKELETON = { ...defaultLook('rogue'), hat: 'none', hair: 'natural', color: 'sombra', outfit: 'none', cape: 'none' };
 
 const fwd = () => ({ x: Math.sin(player.heading), z: Math.cos(player.heading) });
 function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) {
-  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult * combat.atk, combat.level);
+  const lv = artLevels(), weak = combat.observe && lv.percepcao > 0 && isExposed(e);
+  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult * combat.atk * (combat.aura ? auraDamage(lv.aura) : 1) * (weak ? weakPointMult(lv.percepcao) : 1), combat.level);
+  if (weak) { addFloat(e.x, 3.2, e.z, 'PONTO FRACO!', '#ff5a7a', true); impact(e.x, 1.6, e.z, '#ff5a7a', 1.3); trainArt('percepcao'); }
+  if (combat.aura) trainArt('aura');
   const r = damageEnemy(e, amount);
   enemies[i] = r.enemy;
   impact(e.x, 1, e.z, crit ? '#ffd23c' : color, crit ? power * 1.4 : power);
@@ -132,7 +137,7 @@ export function Combat() {
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), kit = CLASS_KIT[combat.cls];
-    for (const k of ['atkCd', 'skillCd', 'ultCd', 'formCd', 'formT', 'dodgeCd', 'dodgeT', 'invuln', 'hurt'] as const) combat[k] = Math.max(0, combat[k] - dt);
+    for (const k of ['atkCd', 'skillCd', 'ultCd', 'formCd', 'formT', 'dodgeCd', 'dodgeT', 'invuln', 'hurt', 'slowT', 'foresightCd', 'sovCd'] as const) combat[k] = Math.max(0, combat[k] - dt);
     if (combat.formT <= 0) combat.formMult = 1;
     player.actionT = Math.max(0, player.actionT - dt);
     combat.energy = Math.min(MAX_ENERGY, combat.energy + ENERGY_REGEN * dt);
@@ -157,15 +162,41 @@ export function Combat() {
         combat.dodgeCd = DODGE.cooldown; combat.dodgeT = DODGE.time; combat.invuln = DODGE.invuln;
         emit(player.x, 0.3, player.z, 14, { color: '#cfe4ff', speed: 2, life: 0.4, gravity: 0 });
       }
-      input.attack = input.skill = input.ultimate = input.transform = input.dodge = false;
+      const lv = artLevels();
+      if (input.observe) { if (lv.percepcao > 0) { combat.observe = !combat.observe; if (combat.observe && combat.energy < 5) combat.observe = false; } else addFloat(player.x, 2.6, player.z, `Percepção: nível ${ARTS.percepcao.unlock}`, '#8fb0ff'); }
+      if (input.aura) { if (lv.aura > 0) { combat.aura = !combat.aura; if (combat.aura && combat.energy < 5) combat.aura = false; artFx.auraColor = power?.power?.color ?? '#ffd86b'; } else addFloat(player.x, 2.6, player.z, `Aura: nível ${ARTS.aura.unlock}`, '#8fb0ff'); }
+      if (combat.observe) { combat.energy -= observeEnergyPerSec(lv.percepcao) * dt; }
+      if (combat.aura) { combat.energy -= auraEnergyPerSec(lv.aura) * dt; }
+      if (combat.energy <= 0) { combat.energy = 0; combat.observe = combat.aura = false; }
+      if (input.sovereign) {
+        if (lv.soberania <= 0) addFloat(player.x, 2.6, player.z, `Soberania: nível ${ARTS.soberania.unlock}`, '#8fb0ff');
+        else if (combat.sovCd <= 0 && combat.energy >= SOVEREIGN_COST) {
+          combat.sovCd = SOVEREIGN_COOLDOWN; combat.energy -= SOVEREIGN_COST;
+          const R = sovereignRadius(lv.soberania); let hit = 0;
+          artFx.dome = { t: 0, x: player.x, z: player.z, radius: R }; fx.shake = 0.9; flash(player.x, 2, player.z, '#9a5cff', 160);
+          addShape({ type: 'ring', x: player.x, y: 0.2, z: player.z, rot: 0, color: '#b88cff', dur: 0.9, size: R }); addShape({ type: 'ring', x: player.x, y: 0.4, z: player.z, rot: 0, color: '#ff4a6a', dur: 0.6, size: R * 0.6 });
+          enemies.forEach((e, i) => {
+            if (e.state === 'dead' || Math.hypot(e.x - player.x, e.z - player.z) > R) return;
+            if (sovereignAffects(lv.soberania, e.kind)) { enemies[i] = { ...e, stun: sovereignStun(lv.soberania) }; addFloat(e.x, 3, e.z, 'Paralisado', '#c9a6ff', true); hit++; }
+            else addFloat(e.x, 3, e.z, 'Resistiu!', '#ff9a9a');
+          });
+          if (hit) trainArt('soberania');
+        } else if (combat.sovCd <= 0) addFloat(player.x, 2.6, player.z, 'Sem energia', '#8fb0ff');
+      }
+      input.attack = input.skill = input.ultimate = input.transform = input.dodge = input.observe = input.aura = input.sovereign = false;
     }
 
-    const alive = !combat.dead;
+    const alive = !combat.dead, lv2 = artLevels();
+    document.documentElement.classList.toggle('foresight', combat.slowT > 0);
     enemies.forEach((e, i) => {
-      const r = stepEnemy(e, { x: player.x, z: player.z, alive }, dt);
+      // Previsão: com a Percepção ativa, o tempo desacelera quando um golpe inimigo está prestes a acertar
+      if (combat.observe && e.state === 'windup' && combat.slowT <= 0 && combat.foresightCd <= 0 && Math.hypot(e.x - player.x, e.z - player.z) < ENEMY_TYPES[e.kind].range * 2.2) {
+        const f = foresightSlow(lv2.percepcao); combat.slowT = f.seconds; combat.slowF = f.factor; combat.foresightCd = 3 + f.seconds; addFloat(player.x, 3, player.z, 'Previsto!', '#8fd3ff', true);
+      }
+      const r = stepEnemy(e, { x: player.x, z: player.z, alive }, combat.slowT > 0 ? dt * combat.slowF : dt);
       enemies[i] = r.enemy;
       if (r.hit > 0 && combat.invuln <= 0 && alive) {
-        const dmg = takeDamage(combat.cls, r.hit, combat.def);
+        const dmg = takeDamage(combat.cls, r.hit, combat.def + (combat.aura ? auraArmor(lv2.aura) : 0));
         combat.hp -= dmg; combat.hurt = 0.35; fx.shake = Math.min(0.6, fx.shake + 0.3);
         impact(player.x, 1, player.z, '#ff3b4a', 0.8); addFloat(player.x, 2.4, player.z, `-${dmg}`, '#ff6b6b');
         if (combat.hp <= 0) { combat.hp = 0; combat.dead = true; combat.deadT = 3; player.action = 'Death_A'; player.actionT = 3;
@@ -179,6 +210,16 @@ export function Combat() {
       } else if (r.hit > 0) addFloat(player.x, 2.4, player.z, 'Esquivou!', '#9fe8ff');
     });
 
+    {
+      let best = -1, bd = Infinity; const R = combat.observe ? observeRange(lv2.percepcao) : 0;
+      enemies.forEach((e, i) => { const d = Math.hypot(e.x - player.x, e.z - player.z); if (e.state !== 'dead' && d < R && d < bd) { bd = d; best = i; } });
+      if (best < 0) observeInfo.value = null; else {
+        const e = enemies[best], t = ENEMY_TYPES[e.kind], rv = observeReveals(lv2.percepcao), kit2 = CLASS_KIT[combat.cls];
+        const f = forecast({ hp: combat.hp, dps: playerDps(combat.level, kit2.basic.mult, kit2.basic.cooldown, combat.atk, combat.aura ? lv2.aura : 0) }, { hp: e.hp, dps: enemyDps(e.kind, combat.def) });
+        observeInfo.value = { name: t.name, verdict: f.verdict, verdictText: rv.verdict ? VERDICT_TEXT[f.verdict] : '???', color: rv.verdict ? VERDICT_COLOR[f.verdict] : '#cfd6e6', hp: Math.round(e.hp), maxHp: t.hp, exposed: isExposed(e),
+          intent: rv.intent ? (e.state === 'windup' ? 'Vai atacar agora!' : e.state === 'chase' ? 'Vai avançar' : e.stun > 0 ? 'Paralisado' : 'Parado') : '???', stats: rv.stats ? `Dano ${t.dmg} · ${t.speed} m/s · poder ${ENEMY_LEVEL[e.kind]}` : '???' };
+      }
+    }
     shots.forEach((s) => {
       if (!s.alive) return;
       s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;

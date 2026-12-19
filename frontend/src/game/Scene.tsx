@@ -7,6 +7,7 @@ import { Sky } from './Sky';
 import { Atmosphere } from './Atmosphere';
 import { Interactions } from './Interactions';
 import { Combat } from './Combat';
+import { ArtsFx } from './ArtsFx';
 import { Effects } from './Effects';
 import { useFrame } from '@react-three/fiber';
 import { useUi } from '../store';
@@ -34,6 +35,7 @@ export function Scene() {
       <Npcs />
       <Interactions />
       <Combat />
+      <ArtsFx />
       <Effects />
       <Grass />
       <PhysProps />

@@ -22,3 +22,11 @@ Nova roleta somente em: **1) morte** ou **2) pagamento muito caro**.
 - Sem morte ou pagamento não existe nova roleta (`NASCIMENTO_JA_USADO`). A interruptor `permadeath` em `settings` desliga a morte.
 - Vidas anteriores ficam em `private.past_lives` (`my_past_lives()`).
 - Pendente: PvP só em arena ou com modo matar desligado (precisa de multiplayer); legado/herança entre vidas.
+
+## Artes de nível infinito (Percepção, Aura, Soberania)
+Nomes originais. Desbloqueio no nível de personagem 3/5/12. Nível da arte = função de XP sem teto
+(`xpForArtLevel`), treino server-side com `train_haki` (recarga 8 s). Patamares (tier) a cada
+potência de 2 de nível, com "Absoluto +N" depois do último nome.
+- Percepção: mostra previsão de vitória/derrota, ponto fraco (dano extra), intenção e stats conforme o patamar; câmera lenta de antevisão.
+- Aura: dano e armadura crescem com o nível; gasta energia; chamas, raios e anel no chão.
+- Soberania: pulso que paralisa inimigos de nível menor (cúpula visual); custo 40, recarga 14 s.

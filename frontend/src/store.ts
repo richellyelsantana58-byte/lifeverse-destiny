@@ -25,9 +25,9 @@ export const useUi = create<Ui>((set) => ({
 }));
 
 /** Entrada e estado por quadro: fora do React para não re-renderizar a cada frame. */
-export const input = { x: 0, y: 0, jump: false, interact: false, attack: false, skill: false, ultimate: false, transform: false, dodge: false, teleport: null as null | [number, number], yaw: 0.35, pitch: 0.32, distance: 7 };
+export const input = { x: 0, y: 0, jump: false, interact: false, attack: false, skill: false, ultimate: false, transform: false, dodge: false, observe: false, aura: false, sovereign: false, teleport: null as null | [number, number], yaw: 0.35, pitch: 0.32, distance: 7 };
 export const player = { x: 0, y: 0, z: 0, heading: Math.PI, grounded: false, anim: 'Idle', action: '', actionT: 0 };
-export const combat = { hp: 100, maxHp: 100, energy: 100, atkCd: 0, skillCd: 0, ultCd: 0, formCd: 0, formT: 0, formMult: 1, dodgeCd: 0, dodgeT: 0, invuln: 0, dead: false, deadT: 0, respawn: false, kills: 0, hurt: 0, atk: 1, def: 0,
+export const combat = { hp: 100, maxHp: 100, energy: 100, atkCd: 0, skillCd: 0, ultCd: 0, formCd: 0, formT: 0, formMult: 1, dodgeCd: 0, dodgeT: 0, invuln: 0, dead: false, deadT: 0, respawn: false, kills: 0, hurt: 0, atk: 1, def: 0, observe: false, aura: false, slowT: 0, slowF: 1, foresightCd: 0, sovCd: 0,
   cls: 'guerreiro' as ClassId, level: 1 };
 
 /** Kit vindo do poder sorteado (habilidades liberadas pela maestria). Vazio sem poder. */
@@ -38,3 +38,9 @@ export const worldClock = { hour: 9 };
 
 /** Configurações do perfil gráfico atual. */
 export const useQ = (): QualitySettings => QUALITY[useUi((s) => s.quality)];
+
+/** Quadro da Percepção mostrado no HUD: o inimigo mais próximo dentro do alcance. */
+export interface ObserveInfo { name: string; verdict: string; verdictText: string; color: string; hp: number; maxHp: number; exposed: boolean; intent: string; stats: string }
+export const observeInfo: { value: ObserveInfo | null } = { value: null };
+/** Efeitos visuais disparados pela lógica de combate e desenhados em ArtsFx. */
+export const artFx = { dome: { t: 99, x: 0, z: 0, radius: 10 }, auraColor: '#ffd86b' };

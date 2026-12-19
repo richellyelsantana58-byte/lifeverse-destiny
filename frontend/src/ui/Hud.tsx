@@ -4,6 +4,9 @@ import { buildings, coins, npcs, ROADS, TILE } from '@engine/world';
 import { BRIDGES, ISLANDS, islandAt } from '@engine/islands';
 import { QUALITY, QUALITY_ORDER } from '@engine/quality';
 import { propBodies } from '../game/PhysProps';
+import { artLevels } from '../game/arts';
+import { ARTS, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, tierName, type ArtId } from '@engine/haki';
+import { observeInfo } from '../store';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
@@ -91,6 +94,33 @@ function CombatButtons() {
   );
 }
 
+/** Botões das artes (Percepção, Aura, Soberania) e o quadro de leitura da Percepção. */
+function Arts() {
+  useCombatTick();
+  const lv = artLevels(), flag = (k: 'observe' | 'aura' | 'sovereign') => () => { input[k] = true; };
+  const info = observeInfo.value;
+  const btn = (id: ArtId, label: string, on: boolean, f: () => void, extra = '') => lv[id] > 0
+    ? <button key={id} className={`art ${id} ${on ? 'on' : ''}`} onPointerDown={f}>{label}<small>nv {lv[id]} · {tierName(lv[id])}{extra}</small></button>
+    : <button key={id} className="art locked" disabled>{label}<small>nível {ARTS[id].unlock}</small></button>;
+  return (
+    <>
+      <div className="arts">
+        {btn('percepcao', 'Percepção', combat.observe, flag('observe'))}
+        {btn('aura', 'Aura', combat.aura, flag('aura'))}
+        {btn('soberania', 'Soberania', false, flag('sovereign'), combat.sovCd > 0 ? ` · ${Math.ceil(combat.sovCd)}s` : ` · ${SOVEREIGN_COST}en`)}
+      </div>
+      {combat.observe && info && (
+        <div className="observe" style={{ borderColor: info.color }}>
+          <b>{info.name}</b> <span style={{ color: info.color }}>{info.verdictText}</span>
+          <small>Vida {info.hp}/{info.maxHp} · {info.exposed ? 'PONTO FRACO EXPOSTO' : 'guarda fechada'}</small>
+          <small>Intenção: {info.intent}</small><small>{info.stats}</small>
+        </div>
+      )}
+    </>
+  );
+}
+void SOVEREIGN_COOLDOWN;
+
 function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const s = useUi();
   const items = Object.entries(s.inventory);
@@ -154,6 +184,7 @@ export function Hud() {
       {panel && <PanelView panel={panel} />}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
       <Vitals />
+      <Arts />
       <Joystick />
       <div className="actions">
         <CombatButtons />

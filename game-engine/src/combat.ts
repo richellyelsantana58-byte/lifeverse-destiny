@@ -52,10 +52,12 @@ export const ENEMY_TYPES: Record<EnemyKind, { name: string; hp: number; dmg: num
   golem: { name: 'Golem', hp: 220, dmg: 24, speed: 1.7, aggro: 15, range: 3, cooldown: 2.4, windup: 0.8, radius: 1.5 },
 };
 export const RESPAWN_S = 25, LEASH = 40;
+/** Nível de poder de cada inimigo (usado pela Soberania e pela previsão da Percepção). */
+export const ENEMY_LEVEL: Record<EnemyKind, number> = { slime: 2, esqueleto: 5, golem: 10 };
 
-export interface Enemy { id: string; kind: EnemyKind; home: [number, number]; x: number; z: number; hp: number; state: 'idle' | 'chase' | 'windup' | 'dead' | 'return'; cd: number; windup: number; heading: number; respawn: number; flash: number }
+export interface Enemy { id: string; kind: EnemyKind; home: [number, number]; x: number; z: number; hp: number; state: 'idle' | 'chase' | 'windup' | 'dead' | 'return'; cd: number; windup: number; heading: number; respawn: number; flash: number; stun: number }
 export const spawnEnemy = (id: string, kind: EnemyKind, x: number, z: number): Enemy =>
-  ({ id, kind, home: [x, z], x, z, hp: ENEMY_TYPES[kind].hp, state: 'idle', cd: 0, windup: 0, heading: 0, respawn: 0, flash: 0 });
+  ({ id, kind, home: [x, z], x, z, hp: ENEMY_TYPES[kind].hp, state: 'idle', cd: 0, windup: 0, heading: 0, respawn: 0, flash: 0, stun: 0 });
 
 export const ENEMY_SPAWNS: [EnemyKind, number, number][] = [
   ['slime', 110, 70], ['slime', 95, 98], ['slime', 115, 80], ['esqueleto', -100, 80], ['esqueleto', -115, 58], ['slime', -95, -95],
@@ -68,6 +70,7 @@ export const ENEMY_SPAWNS: [EnemyKind, number, number][] = [
 export function stepEnemy(e: Enemy, player: { x: number; z: number; alive: boolean }, dt: number): { enemy: Enemy; hit: number } {
   const t = ENEMY_TYPES[e.kind];
   let s = { ...e, flash: Math.max(0, e.flash - dt), cd: Math.max(0, e.cd - dt) };
+  if (s.stun > 0 && s.state !== 'dead') return { enemy: { ...s, stun: Math.max(0, s.stun - dt), state: 'idle', windup: 0 }, hit: 0 };
   if (s.state === 'dead') {
     s.respawn -= dt;
     return { enemy: s.respawn <= 0 ? spawnEnemy(e.id, e.kind, e.home[0], e.home[1]) : s, hit: 0 };
