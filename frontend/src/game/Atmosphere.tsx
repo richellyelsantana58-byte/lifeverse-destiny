@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { advance, daylight, sunElevation } from '@engine/daynight';
 import { PLAZA } from '@engine/world';
-import { player, useUi } from '../store';
+import { player, useUi, worldClock } from '../store';
 
 const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894');
 
@@ -73,6 +73,7 @@ export function Atmosphere() {
     if (Math.floor(hour.current * 6) !== Math.floor(shown.current * 6)) { shown.current = hour.current; ui.set({ hour: hour.current }); }
     else if (ui.hour !== shown.current) shown.current = ui.hour;
 
+    worldClock.hour = hour.current;
     const light = daylight(hour.current), el = sunElevation(hour.current);
     sky.copy(NIGHT).lerp(DAY, light);
     sky.lerp(DUSK, Math.max(0, 1 - Math.abs(el) * 4) * 0.6);

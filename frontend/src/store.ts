@@ -31,3 +31,6 @@ export const combat = { hp: 100, maxHp: 100, energy: 100, atkCd: 0, skillCd: 0, 
 
 /** Kit vindo do poder sorteado (habilidades liberadas pela maestria). Vazio sem poder. */
 export const powerKit = { skill: null as Ability | null, ultimate: null as Ability | null, transformation: null as null | { name: string; cost: number; cooldown: number; mult: number; duration: number; color: string } };
+
+/** Hora contínua do mundo (o `hour` do painel só muda a cada 10 minutos de jogo). */
+export const worldClock = { hour: 9 };

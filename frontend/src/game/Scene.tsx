@@ -3,6 +3,7 @@ import { City } from './City';
 import { Archipelago } from './Archipelago';
 import { Player } from './Player';
 import { Npcs } from './Npcs';
+import { Sky } from './Sky';
 import { Atmosphere } from './Atmosphere';
 import { Interactions } from './Interactions';
 import { Combat } from './Combat';
@@ -14,6 +15,7 @@ export function Scene() {
   useEffect(() => { useUi.getState().set({ ready: true }); }, []);
   return (
     <>
+      <Sky />
       <Atmosphere />
       <City low={low} />
       <Archipelago low={low} />
