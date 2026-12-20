@@ -9,6 +9,7 @@ import { ARTS, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, tierName, type ArtId } from '
 import { law, observeInfo } from '../store';
 import { enemies } from '../game/Combat';
 import { bstate } from '../game/destruction';
+import { Icon, Logo } from './icons';
 import { cleanRoom } from '@engine/net';
 import { sendChat, useNet } from '../game/net';
 import { LEVEL_NAMES } from '@engine/law';
@@ -41,6 +42,7 @@ function Joystick() {
     <div className="stick" aria-label="Joystick de movimento"
       onPointerDown={(e) => { id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+      <svg className="stick-marks" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" /><path d="M50 9l6 8h-12zM50 91l6-8h-12zM9 50l8-6v12zM91 50l-8-6v12z" /></svg>
       <i style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
     </div>
   );
@@ -69,32 +71,49 @@ function useCombatTick() {
   const [, tick] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 100); return () => window.clearInterval(t); }, []);
 }
+const buzz = (ms = 10) => { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } };
 function Vitals() {
   useCombatTick();
+  const hpP = Math.max(0, Math.min(100, (combat.hp / combat.maxHp) * 100));
   return (
     <>
       <div className="vitals">
-        <div className="bar hp"><i style={{ width: `${(combat.hp / combat.maxHp) * 100}%` }} /><span>{Math.ceil(combat.hp)}/{combat.maxHp}</span></div>
-        <div className="bar en"><i style={{ width: `${combat.energy}%` }} /></div>
-        <small>{CLASSES[combat.cls].name} · nv {combat.level} · abates {combat.kills}</small>
+        <div className="bar hp" data-low={hpP < 30}><Icon name="heart" size={18} fill /><div className="track"><i style={{ width: `${hpP}%` }} /><span>{Math.ceil(combat.hp)}/{combat.maxHp}</span></div></div>
+        <div className="bar en"><Icon name="bolt" size={18} fill /><div className="track"><i style={{ width: `${combat.energy}%` }} /><span>{Math.round(combat.energy)}/100</span></div></div>
       </div>
-      {combat.hurt > 0 && <div className="hurt" />}
-      {combat.dead && <div className="ko">Derrotado… voltando ao início</div>}
+      <div className="chip"><Icon name="swords" size={18} /><span>{CLASSES[combat.cls].name} <b>•</b> nv {combat.level} <b>•</b> Abates: {combat.kills}</span></div>
     </>
+  );
+}
+function Overlays() {
+  useCombatTick();
+  return <>{combat.hurt > 0 && <div className="hurt" />}{combat.dead && <div className="ko">Derrotado… voltando ao início</div>}</>;
+}
+function OnlineRow() {
+  const status = useNet((s) => s.status), online = useNet((s) => s.online), room = useNet((s) => s.room);
+  if (status !== 'online') return null;
+  return <div className="chip"><Icon name="people" size={18} /><span>{online} <b>•</b> {room[0].toUpperCase() + room.slice(1)}</span></div>;
+}
+function ActionBtn({ cls, icon, label, sub, cd = 0, cdMax = 1, on, disabled, onPress }: { cls: string; icon: string; label: string; sub?: string; cd?: number; cdMax?: number; on?: boolean; disabled?: boolean; onPress: () => void }) {
+  const deg = cd > 0 ? Math.min(360, (cd / cdMax) * 360) : 0;
+  return (
+    <button className={`act ${cls} ${on ? 'on' : ''} ${cd > 0 ? 'cooling' : ''}`} style={{ '--cdd': `${deg}deg` } as React.CSSProperties} disabled={disabled} onPointerDown={() => { buzz(); onPress(); }}>
+      <Icon name={icon} size={26} /><span className="lab">{label}</span>{sub && <small>{sub}</small>}
+      {cd > 0 && <em>{cd >= 10 ? Math.ceil(cd) : cd.toFixed(1)}</em>}
+    </button>
   );
 }
 function CombatButtons() {
   useCombatTick();
   const kit = CLASS_KIT[combat.cls];
   const sk = powerKit.skill ?? kit.skill, ul = powerKit.ultimate, tr = powerKit.transformation;
-  const cd = (v: number, max: number) => ({ '--cd': `${Math.min(100, (v / max) * 100)}%` }) as React.CSSProperties;
   return (
     <>
-      <button className="atk" onPointerDown={() => { input.attack = true; }}>Atacar<small>{kit.basic.name}</small></button>
-      <button className="skl" style={cd(combat.skillCd, sk.cooldown)} disabled={combat.energy < sk.cost} onPointerDown={() => { input.skill = true; }}>{sk.name}<small>{sk.cost} en</small></button>
-      {ul && <button className="skl ult" style={cd(combat.ultCd, ul.cooldown)} disabled={combat.energy < ul.cost} onPointerDown={() => { input.ultimate = true; }}>{ul.name}<small>{ul.cost} en</small></button>}
-      {tr && <button className={`skl form ${combat.formT > 0 ? 'on' : ''}`} style={cd(combat.formCd, tr.cooldown)} disabled={combat.energy < tr.cost} onPointerDown={() => { input.transform = true; }}>{tr.name}<small>{combat.formT > 0 ? `${combat.formT.toFixed(0)}s` : `${tr.cost} en`}</small></button>}
-      <button className="dod" style={cd(combat.dodgeCd, 1.2)} onPointerDown={() => { input.dodge = true; }}>Esquiva</button>
+      <ActionBtn cls="atk" icon="sword" label="Atacar" onPress={() => { input.attack = true; }} />
+      <ActionBtn cls="skl" icon="target" label={sk.name} sub={`${sk.cost} en`} cd={combat.skillCd} cdMax={sk.cooldown} disabled={combat.energy < sk.cost} onPress={() => { input.skill = true; }} />
+      <ActionBtn cls="dod" icon="run" label="Esquiva" cd={combat.dodgeCd} cdMax={1.2} onPress={() => { input.dodge = true; }} />
+      {ul && <ActionBtn cls="ult" icon="bolt" label={ul.name} sub={`${ul.cost} en`} cd={combat.ultCd} cdMax={ul.cooldown} disabled={combat.energy < ul.cost} onPress={() => { input.ultimate = true; }} />}
+      {tr && <ActionBtn cls="form" icon="spark" label={tr.name} sub={combat.formT > 0 ? `${combat.formT.toFixed(0)}s` : `${tr.cost} en`} on={combat.formT > 0} cd={combat.formCd} cdMax={tr.cooldown} disabled={combat.energy < tr.cost} onPress={() => { input.transform = true; }} />}
     </>
   );
 }
@@ -113,7 +132,6 @@ function Chat() {
   const send = () => { if (text.trim() && sendChat(text, name)) setText(''); };
   return (
     <>
-      {status === 'online' && <div className="online" title={`Sala ${room}`}>👥 {online} · {room}</div>}
       <div className="chatlog">{recent.map((l, i) => <div key={i} className={l.mine ? 'mine' : ''}><b>{l.name}:</b> {l.text}</div>)}</div>
       {open && (
         <form className="chatbar" onSubmit={(e) => { e.preventDefault(); send(); }}>
@@ -156,17 +174,18 @@ function Wanted() {
 /** Botões das artes (Percepção, Aura, Soberania) e o quadro de leitura da Percepção. */
 function Arts() {
   useCombatTick();
-  const lv = artLevels(), flag = (k: 'observe' | 'aura' | 'sovereign') => () => { input[k] = true; };
+  const lv = artLevels(), flag = (k: 'observe' | 'aura' | 'sovereign') => () => { buzz(); input[k] = true; };
   const info = observeInfo.value;
-  const btn = (id: ArtId, label: string, on: boolean, f: () => void, extra = '') => lv[id] > 0
-    ? <button key={id} className={`art ${id} ${on ? 'on' : ''}`} onPointerDown={f}>{label}<small>nv {lv[id]} · {tierName(lv[id])}{extra}</small></button>
-    : <button key={id} className="art locked" disabled>{label}<small>nível {ARTS[id].unlock}</small></button>;
+  const ICON: Record<ArtId, string> = { percepcao: 'eye', aura: 'spark', soberania: 'flame' }, NAME: Record<ArtId, string> = { percepcao: 'Percepção', aura: 'Aura', soberania: 'Soberania' };
+  const btn = (id: ArtId, on: boolean, f: () => void, extra = '') => lv[id] > 0
+    ? <button key={id} className={`art ${id} ${on ? 'on' : ''}`} onPointerDown={f}><Icon name={ICON[id]} size={26} /><span><b>{NAME[id]}</b><small>nv {lv[id]} • {tierName(lv[id])}{extra}</small></span></button>
+    : <button key={id} className="art locked" disabled><Icon name={ICON[id]} size={26} /><span><b>{NAME[id]}</b><small>nível {ARTS[id].unlock}</small></span></button>;
   return (
     <>
       <div className="arts">
-        {btn('percepcao', 'Percepção', combat.observe, flag('observe'))}
-        {btn('aura', 'Aura', combat.aura, flag('aura'))}
-        {btn('soberania', 'Soberania', false, flag('sovereign'), combat.sovCd > 0 ? ` · ${Math.ceil(combat.sovCd)}s` : ` · ${SOVEREIGN_COST}en`)}
+        {btn('percepcao', combat.observe, flag('observe'))}
+        {btn('aura', combat.aura, flag('aura'))}
+        {btn('soberania', false, flag('sovereign'), combat.sovCd > 0 ? ` • ${Math.ceil(combat.sovCd)}s` : ` • ${SOVEREIGN_COST}en`)}
       </div>
       {combat.observe && info && (
         <div className="observe" style={{ borderColor: info.color }}>
@@ -229,31 +248,33 @@ export function Hud() {
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
   return (
     <div className="hud">
-      <div className="top">
-        <div className="badge"><b>LIFEVERSE</b><span>{name ?? 'Demo'} · {clockLabel(hour)}</span><span>{place}</span></div>
-        <nav>
-          <button onClick={() => set({ sound: !sound })}>{sound ? '🔊' : '🔇'}<span>Som</span></button>
-          <button onClick={open('inventory')}>🎒<span>Itens</span></button>
-          <button onClick={open('map')}>🗺️<span>Mapa</span></button>
-          {hasAccount && <button onClick={open('shop')}>💰<span>Loja</span></button>}
-          {hasPower && <button onClick={open('power')}>✨<span>Poder</span></button>}
-          {isAdmin && <button onClick={open('admin')}>🛠️<span>Admin</span></button>}
-          <button onClick={() => useNet.getState().set({ chatOpen: !useNet.getState().chatOpen })}>💬<span>Chat</span></button>
-          <button onClick={open('character')}>🧝<span>Menu</span></button>
-        </nav>
+      <div className="lcol">
+        <div className="badge"><Logo size={44} /><div><b>LIFEVERSE</b><span>{name ?? 'Demo'} <i>•</i> {clockLabel(hour)}</span><span className="where"><Icon name="pin" size={13} fill /> {place}</span></div></div>
+        <Vitals />
+        <OnlineRow />
+        <Wanted />
       </div>
+      <nav>
+        <button onClick={() => set({ sound: !sound })}><Icon name={sound ? 'speaker' : 'mute'} /><span>Som</span></button>
+        <button onClick={open('inventory')}><Icon name="bag" /><span>Itens</span></button>
+        <button onClick={open('map')}><Icon name="pin" /><span>Mapa</span></button>
+        {hasAccount && <button onClick={open('shop')}><Icon name="coin" /><span>Loja</span></button>}
+        {hasPower && <button onClick={open('power')}><Icon name="spark" /><span>Poder</span></button>}
+        {isAdmin && <button onClick={open('admin')}><Icon name="gear" /><span>Admin</span></button>}
+        <button onClick={() => useNet.getState().set({ chatOpen: !useNet.getState().chatOpen })}><Icon name="chat" /><span>Chat</span></button>
+        <button onClick={open('character')}><Icon name="menu" /><span>Menu</span></button>
+      </nav>
       {panel && <PanelView panel={panel} />}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
-      <Vitals />
+      <Overlays />
       <Arts />
-      <Wanted />
       <Chat />
       <Joystick />
       <div className="actions">
         <CombatButtons />
-        <button className={running ? 'on' : ''} onClick={() => set({ running: !running })}>Correr</button>
-        <button disabled={!prompt} onPointerDown={() => { input.interact = true; }}>Interagir</button>
-        <button className="jump" onPointerDown={() => { input.jump = true; }}>Pular</button>
+        <ActionBtn cls="run" icon="boot" label="Correr" on={running} onPress={() => set({ running: !running })} />
+        <ActionBtn cls="use" icon="hand" label="Interagir" disabled={!prompt} onPress={() => { input.interact = true; }} />
+        <ActionBtn cls="jump" icon="up" label="Pular" onPress={() => { input.jump = true; }} />
       </div>
       {prompt && !dialog && <div className="prompt">{prompt}</div>}
     </div>
