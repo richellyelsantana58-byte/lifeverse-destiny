@@ -9,6 +9,8 @@ import { ARTS, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, tierName, type ArtId } from '
 import { law, observeInfo } from '../store';
 import { enemies } from '../game/Combat';
 import { bstate } from '../game/destruction';
+import { cleanRoom } from '@engine/net';
+import { sendChat, useNet } from '../game/net';
 import { LEVEL_NAMES } from '@engine/law';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
@@ -97,6 +99,45 @@ function CombatButtons() {
   );
 }
 
+/** Bate-papo e lista de quem está na sala. */
+function Chat() {
+  const chat = useNet((s) => s.chat), open = useNet((s) => s.chatOpen), status = useNet((s) => s.status), online = useNet((s) => s.online), room = useNet((s) => s.room);
+  const [text, setText] = useState(''), [, force] = useState(0);
+  const name = useUi((s) => s.character?.first_name ?? 'Visitante');
+  useEffect(() => { const t = window.setInterval(() => force((n) => n + 1), 1000); return () => window.clearInterval(t); }, []);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Enter' && !open && !(e.target instanceof HTMLInputElement)) useNet.getState().set({ chatOpen: true }); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [open]);
+  const t = performance.now() / 1000, recent = chat.filter((l) => open || t - l.at < 12).slice(-5);
+  const send = () => { if (text.trim() && sendChat(text, name)) setText(''); };
+  return (
+    <>
+      {status === 'online' && <div className="online" title={`Sala ${room}`}>👥 {online} · {room}</div>}
+      <div className="chatlog">{recent.map((l, i) => <div key={i} className={l.mine ? 'mine' : ''}><b>{l.name}:</b> {l.text}</div>)}</div>
+      {open && (
+        <form className="chatbar" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <input autoFocus value={text} maxLength={160} placeholder={status === 'online' ? 'Mensagem para a sala…' : 'Sem conexão com a sala'} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') useNet.getState().set({ chatOpen: false }); }} />
+          <button type="submit">Enviar</button><button type="button" onClick={() => useNet.getState().set({ chatOpen: false })}>✕</button>
+        </form>
+      )}
+    </>
+  );
+}
+
+function NetSettings() {
+  const { room, enabled, status, online, set } = useNet();
+  const [draft, setDraft] = useState(room);
+  return (
+    <>
+      <b>Multiplayer</b>
+      <label><input type="checkbox" checked={enabled} onChange={(e) => { set({ enabled: e.target.checked }); try { localStorage.setItem('lv_net', e.target.checked ? '1' : '0'); } catch { /* sem armazenamento */ } }} /> Jogar com outras pessoas (posição e nome ficam visíveis na sala)</label>
+      <div className="row"><input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} aria-label="Código da sala" /><button onClick={() => set({ room: cleanRoom(draft) })}>Entrar na sala</button></div>
+      <small>Sala: <b>{room}</b> · {status === 'online' ? `${online} jogador(es) online` : status}. Combine o mesmo código com seus amigos. Sem dano entre jogadores (PvP desligado).</small>
+    </>
+  );
+}
+
 /** Indicador de notoriedade perante o Conselho. */
 function Wanted() {
   useCombatTick();
@@ -156,6 +197,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
       {panel === 'character' && <>
         <AccountMenu />
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
+        <NetSettings />
         <b>Qualidade gráfica</b>
         <div className="row">{QUALITY_ORDER.map((q) => <button key={q} className={s.quality === q ? 'on' : ''} onClick={() => s.set({ quality: q })}>{QUALITY[q].label}</button>)}</div>
         <small>BAIXO: celulares fracos · MÉDIO: celulares atuais · ALTO/ULTRA: celulares fortes e PC (sombras maiores, mais grama, pós-processamento).</small>
@@ -196,6 +238,7 @@ export function Hud() {
           {hasAccount && <button onClick={open('shop')}>💰<span>Loja</span></button>}
           {hasPower && <button onClick={open('power')}>✨<span>Poder</span></button>}
           {isAdmin && <button onClick={open('admin')}>🛠️<span>Admin</span></button>}
+          <button onClick={() => useNet.getState().set({ chatOpen: !useNet.getState().chatOpen })}>💬<span>Chat</span></button>
           <button onClick={open('character')}>🧝<span>Menu</span></button>
         </nav>
       </div>
@@ -204,6 +247,7 @@ export function Hud() {
       <Vitals />
       <Arts />
       <Wanted />
+      <Chat />
       <Joystick />
       <div className="actions">
         <CombatButtons />

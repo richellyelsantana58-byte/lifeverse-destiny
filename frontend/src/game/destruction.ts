@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { buildingBoxes, buildings } from '@engine/world';
 import { buildingHp, distToBox, hitBuilding, rebuildSeconds } from '@engine/law';
 import { combat, law, player } from '../store';
+import { netSend, selfId } from './net';
 import { addFloat, debris, emit, fx } from './fx';
 
 export interface BState { hp: number; max: number; t: number; shake: number; rebuild: number; dirty: boolean; tilt: number }
@@ -21,6 +22,7 @@ export function damageBuilding(i: number, amount: number): number {
   s.hp = r.hp; s.shake = 0.5; s.dirty = true;
   dust(i, 10); if (Math.random() < 0.5) chunks(i, 2);
   for (const th of [0.66, 0.33]) if (before > th && s.hp / s.max <= th) { chunks(i, 6); dust(i, 40, 0.8); fx.shake = Math.max(fx.shake, 0.5); addFloat(buildingBoxes[i].x, buildingBoxes[i].hy * 1.6, buildingBoxes[i].z, 'Rachaduras!', '#ffd9a0', true); }
+  netSend('b', { id: selfId, i, hp: s.hp });
   if (r.destroyed) { s.t = 0.0001; fx.shake = 1; chunks(i, 10); dust(i, 90, 0.9); addFloat(buildingBoxes[i].x, buildingBoxes[i].hy * 2, buildingBoxes[i].z, 'DESABOU!', '#ff9a6a', true); }
   return r.heat;
 }
@@ -52,4 +54,11 @@ export function stepBuildings(dt: number) {
     }
   });
   void combat;
+}
+
+/** Golpe vindo de outro jogador: só reduz a vida (nunca cura) e não gera notoriedade para quem assiste. */
+export function remoteBuilding(i: number, hp: number) {
+  const s = bstate[i]; if (!s || hp >= s.hp || s.t > 0) return;
+  const before = s.hp; s.hp = Math.max(0, hp); s.shake = 0.5; s.dirty = true; dust(i, 10);
+  if (before > 0 && s.hp <= 0) { s.t = 0.0001; chunks(i, 10); dust(i, 90, 0.9); fx.shake = Math.max(fx.shake, 0.6); }
 }

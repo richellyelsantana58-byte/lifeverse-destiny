@@ -118,3 +118,9 @@ html.foresight body::after { content: ''; position: fixed; inset: 0; pointer-eve
 .wanted .stars i { font-style: normal; color: #4a3a3a; font-size: 15px; } .wanted .stars i.on { color: #ff6a4a; text-shadow: 0 0 6px #ff3b1a; }
 .wanted .bar { height: 4px; background: #2a1a1a; border-radius: 2px; overflow: hidden; } .wanted .bar span { display: block; height: 100%; background: linear-gradient(90deg, #ffb04a, #ff3b3b); }
 .wanted small { font-size: 10px; color: #ffb09a; } .wanted.lv4, .wanted.lv5 { animation: wpulse 1s infinite alternate; } @keyframes wpulse { to { box-shadow: 0 0 14px 2px rgba(255,60,40,.7); } }
+
+.online { position: absolute; left: 12px; top: 112px; font-size: 11px; padding: 2px 8px; border-radius: 8px; background: rgba(8,16,30,.7); pointer-events: none; }
+.chatlog { position: absolute; left: 12px; bottom: 150px; width: 250px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; pointer-events: none; text-shadow: 0 1px 3px #000; }
+.chatlog div { background: rgba(8,16,30,.55); padding: 2px 8px; border-radius: 8px; } .chatlog .mine b { color: #9fe8ff; }
+.chatbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 6px; width: min(520px, 94vw); z-index: 20; }
+.chatbar input { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(143,211,255,.5); background: rgba(8,16,30,.92); color: #fff; font-size: 14px; }

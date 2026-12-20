@@ -7,7 +7,7 @@ const single = import.meta.env.MODE === 'single';
 const url = single ? '' : import.meta.env.VITE_SUPABASE_URL ?? 'https://vledbgwvpsryesrmhmqg.supabase.co';
 const key = single ? '' : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_5_8kKPNII_iXmI65m6ZwVA_5zfqIuKB';
 
-export const supabase = url && key ? createClient(url, key) : null;
+export const supabase = url && key ? createClient(url, key, { realtime: { params: { eventsPerSecond: 20 } } }) : null;
 export const TERMS_VERSION = '2026-12';
 
 const MESSAGES: [RegExp, string][] = [

@@ -13,6 +13,7 @@ import { useFrame } from '@react-three/fiber';
 import { useUi } from '../store';
 import { Grass } from './Grass';
 import { PhysProps } from './PhysProps';
+import { NetLoop, Remotes } from './Remotes';
 import { Post } from './Post';
 import { wind } from './shaders';
 import { detail } from './detail';
@@ -34,6 +35,8 @@ export function Scene() {
       <Player />
       <Npcs />
       <Interactions />
+      <NetLoop />
+      <Remotes />
       <Combat />
       <ArtsFx />
       <Effects />
