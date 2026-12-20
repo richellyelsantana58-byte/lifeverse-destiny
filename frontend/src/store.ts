@@ -11,16 +11,16 @@ import { defaultQuality, QUALITY, type QualityId, type QualitySettings } from '@
 import type { Ability } from '@engine/combat';
 import { effects, type Alloc } from '@engine/stats';
 
-export type Panel = 'inventory' | 'map' | 'character' | 'power' | 'admin' | 'shop' | 'stats' | null;
+export type Panel = 'inventory' | 'map' | 'character' | 'power' | 'admin' | 'shop' | 'stats' | 'teach' | null;
 interface Ui {
   ready: boolean; panel: Panel; prompt: string | null; dialog: { name: string; text: string } | null;
   inventory: Inventory; collected: number[]; rain: boolean; sound: boolean; quality: QualityId;
-  touchUi: boolean; running: boolean; hour: number; character: Character | null; doc: Doc | null; look: Appearance | null; editing: boolean; demoClass: ClassId; demoStats: Alloc; power: PowerInfo | null; email: string | null; wallet: Wallet | null; dead: { name: string; level: number } | null;
+  touchUi: boolean; running: boolean; hour: number; character: Character | null; doc: Doc | null; look: Appearance | null; editing: boolean; teach: 'percepcao' | 'aura' | 'soberania' | null; demoClass: ClassId; demoStats: Alloc; power: PowerInfo | null; email: string | null; wallet: Wallet | null; dead: { name: string; level: number } | null;
   set: (p: Partial<Ui>) => void; collect: (i: number) => void;
 }
 export const useUi = create<Ui>((set) => ({
   ready: false, panel: null, prompt: null, dialog: null, inventory: {}, collected: [],
-  rain: false, sound: false, quality: defaultQuality(typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)), touchUi: typeof window === 'undefined' ? true : !window.matchMedia('(hover: hover) and (pointer: fine)').matches, running: false, hour: 9, character: null, doc: null, look: null, editing: false, demoClass: 'guerreiro', demoStats: {}, power: null, email: null, wallet: null, dead: null,
+  rain: false, sound: false, quality: defaultQuality(typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)), touchUi: typeof window === 'undefined' ? true : !window.matchMedia('(hover: hover) and (pointer: fine)').matches, running: false, hour: 9, character: null, doc: null, look: null, editing: false, teach: null, demoClass: 'guerreiro', demoStats: {}, power: null, email: null, wallet: null, dead: null,
   set: (p) => set(p),
   collect: (i) => set((s) => (s.collected.includes(i) ? s : { collected: [...s.collected, i], inventory: addItem(s.inventory, 'Moeda antiga') })),
 }));

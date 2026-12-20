@@ -1,4 +1,4 @@
-import { artLevel, ART_IDS, isUnlocked, type ArtId } from '@engine/haki';
+import { artLevel, ART_IDS, type ArtId } from '@engine/haki';
 import { useUi } from '../store';
 import { supabase } from '../account/supabase';
 
@@ -6,7 +6,7 @@ import { supabase } from '../account/supabase';
 export function artLevels(): Record<ArtId, number> {
   const { character } = useUi.getState();
   const out = {} as Record<ArtId, number>;
-  for (const id of ART_IDS) out[id] = character ? (isUnlocked(id, character.level) ? artLevel(Number((character.haki ?? {})[id] ?? 0)) : 0) : 3;
+  for (const id of ART_IDS) out[id] = character ? ((character.arts_learned ?? []).includes(id) ? artLevel(Number((character.haki ?? {})[id] ?? 0)) : 0) : 3;
   return out;
 }
 

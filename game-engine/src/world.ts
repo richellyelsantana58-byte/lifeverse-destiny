@@ -76,6 +76,9 @@ export const SPAWN: [number, number, number] = [2, 1.2, 8];
 export const coins: [number, number][] = [...ISLANDS.slice(1).flatMap((i): [number, number][] => [[i.x + 6, i.z + 5], [i.x - 7, i.z - 4]]), [0, -10], [15, 6], [-10, 0], [20, 30], [-30, 15], [0, -47]];
 
 export const npcs: NpcDef[] = [
+  { id: 'kenzo', name: 'Mestre Kenzo', role: 'Mestre da Percepção', model: 'mage', route: [[11, 12]], teaches: 'percepcao', lines: ['Quem enxerga o golpe antes dele nascer nunca é pego.'] },
+  { id: 'astra', name: 'Mestra Astra', role: 'Mestra da Aura', model: 'rogue', route: [[19, 12]], teaches: 'aura', lines: ['A aura é a vontade tornando-se luz.'] },
+  { id: 'rei', name: 'Velho Rei Aldor', role: 'Mestre da Soberania', model: 'barbarian', route: [[15, 19.5]], teaches: 'soberania', lines: ['Coroas não fazem reis. A vontade faz.'] },
   { id: 'lia', name: 'Lia', role: 'Aprendiz de magia', model: 'mage', route: [[10, 10], [20, 10], [20, 20], [10, 20]],
     lines: ['Bem-vindo à Vila Aurora!', 'A fonte da praça é onde todos se encontram.', 'Um dia você poderá escolher o caminho da magia.'] },
   { id: 'bruno', name: 'Bruno', role: 'Comerciante', model: 'barbarian', route: [[-4, -12], [-4, 14]],

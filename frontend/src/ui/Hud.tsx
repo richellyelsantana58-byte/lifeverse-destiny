@@ -20,6 +20,7 @@ import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
 import { input, player, useUi, combat, powerKit, type Panel } from '../store';
 import { StatsPanel } from './Stats';
+import { TeachPanel } from './Teach';
 import { pointsLeft } from '@engine/stats';
 import { CLASS_KIT } from '@engine/combat';
 import { CLASSES, type ClassId } from '@engine/classes';
@@ -275,7 +276,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', stats: 'Atributos', character: 'Personagem e opções' })[panel]}</b>
+      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', stats: 'Atributos', teach: 'Mestre de artes', character: 'Personagem e opções' })[panel]}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
@@ -283,6 +284,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         : <p>Vazio. Procure moedas pela cidade.</p>)}
       {panel === 'shop' && <Shop />}
       {panel === 'stats' && <StatsPanel />}
+      {panel === 'teach' && <TeachPanel />}
       {panel === 'power' && <PowerPanel />}
       {panel === 'admin' && <AdminPanel />}
       {panel === 'character' && <>

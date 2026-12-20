@@ -28,9 +28,9 @@ describe('mundo', () => {
     }
   });
   it('NPC para perto do jogador', () => {
-    const s = initialNpc(npcs[0]);
-    expect(stepNpc(s, npcs[0], [s.x + 1, s.z], 0.1).moving).toBe(false);
-    expect(stepNpc(s, npcs[0], [99, 99], 0.1).moving).toBe(true);
+    const s = initialNpc(npcs.find((n) => n.id === 'lia')!);
+    expect(stepNpc(s, npcs.find((n) => n.id === 'lia')!, [s.x + 1, s.z], 0.1).moving).toBe(false);
+    expect(stepNpc(s, npcs.find((n) => n.id === 'lia')!, [99, 99], 0.1).moving).toBe(true);
   });
   it('inventário soma', () => expect(addItem(addItem({}, 'moeda'), 'moeda', 2)).toEqual({ moeda: 3 }));
 });

@@ -1,7 +1,7 @@
 export type Point = [number, number];
 export interface NpcDef {
   id: string; name: string; role: string; model: 'mage' | 'rogue' | 'barbarian';
-  route: Point[]; lines: string[];
+  route: Point[]; lines: string[]; teaches?: 'percepcao' | 'aura' | 'soberania';
 }
 export interface NpcState { x: number; z: number; target: number; heading: number; moving: boolean }
 

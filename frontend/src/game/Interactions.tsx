@@ -42,6 +42,7 @@ export function Interactions() {
     else if (coin >= 0) ui.collect(coin);
     else if (npc >= 0) {
       const d = npcs[npc];
+      if (d.teaches) { ui.set({ panel: 'teach', teach: d.teaches, dialog: null }); return; }
       ui.set({ dialog: { name: `${d.name} · ${d.role}`, text: d.lines[line.current[npc]++ % d.lines.length] } });
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => useUi.getState().set({ dialog: null }), 6000);
