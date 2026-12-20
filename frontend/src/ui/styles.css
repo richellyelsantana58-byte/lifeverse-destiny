@@ -113,3 +113,8 @@ dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom
 html.foresight canvas { filter: saturate(.5) contrast(1.15) hue-rotate(-14deg) brightness(.95); }
 html.foresight body::after { content: ''; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px 20px rgba(80,160,255,.45); z-index: 5; }
 @media (max-height: 480px) { .arts { right: 236px; } }
+
+.wanted { position: absolute; left: 12px; top: 132px; padding: 5px 10px; border-radius: 10px; background: rgba(20,8,8,.72); border: 1px solid rgba(255,120,90,.5); font-size: 12px; pointer-events: none; display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.wanted .stars i { font-style: normal; color: #4a3a3a; font-size: 15px; } .wanted .stars i.on { color: #ff6a4a; text-shadow: 0 0 6px #ff3b1a; }
+.wanted .bar { height: 4px; background: #2a1a1a; border-radius: 2px; overflow: hidden; } .wanted .bar span { display: block; height: 100%; background: linear-gradient(90deg, #ffb04a, #ff3b3b); }
+.wanted small { font-size: 10px; color: #ffb09a; } .wanted.lv4, .wanted.lv5 { animation: wpulse 1s infinite alternate; } @keyframes wpulse { to { box-shadow: 0 0 14px 2px rgba(255,60,40,.7); } }

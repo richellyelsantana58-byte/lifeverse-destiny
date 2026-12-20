@@ -44,3 +44,6 @@ export interface ObserveInfo { name: string; verdict: string; verdictText: strin
 export const observeInfo: { value: ObserveInfo | null } = { value: null };
 /** Efeitos visuais disparados pela lógica de combate e desenhados em ArtsFx. */
 export const artFx = { dome: { t: 99, x: 0, z: 0, radius: 10 }, auraColor: '#ffd86b' };
+
+/** Notoriedade perante o Conselho (cliente; o servidor ainda não valida). */
+export const law = { heat: 0, quiet: 99, level: 0 };

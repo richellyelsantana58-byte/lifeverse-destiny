@@ -3,18 +3,29 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BASE_DAMAGE, CLASS_KIT, damageEnemy, DODGE, ENEMY_LEVEL, ENEMY_SPAWNS, ENEMY_TYPES, ENERGY_REGEN, inArc, MAX_ENERGY, maxHp, rollDamage, spawnEnemy, stepEnemy, takeDamage, type Ability, type Enemy } from '@engine/combat';
 import { defaultLook } from '@engine/appearance';
+import { buildingBoxes } from '@engine/world';
+import { distToBox } from '@engine/law';
 import { addItem } from '@engine/inventory';
 import { Avatar } from './Avatar';
 import { addFloat, addShape, debris, emit, flash, fx, impact } from './fx';
 import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
-import { artFx, combat, input, observeInfo, player, powerKit, useUi } from '../store';
+import { hitCircle } from './destruction';
+import { GUARD_SLOTS, LEVEL_NAMES, addHeat, decayHeat, heatForKill, heatLevel, isCouncil, wanted } from '@engine/law';
+import { artFx, combat, law, input, observeInfo, player, powerKit, useUi } from '../store';
 import { artLevels, trainArt } from './arts';
 import { ARTS, auraArmor, auraDamage, auraEnergyPerSec, enemyDps, forecast, foresightSlow, isExposed, observeEnergyPerSec, observeRange, observeReveals, playerDps, sovereignAffects, sovereignRadius, sovereignStun, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, VERDICT_COLOR, VERDICT_TEXT, weakPointMult } from '@engine/haki';
 import { supabase, type Character } from '../account/supabase';
 import { addFloat as float } from './fx';
 
 export const enemies: Enemy[] = ENEMY_SPAWNS.map(([k, x, z], i) => spawnEnemy(`e${i}`, k, x, z));
+/** Vagas reservadas ao Conselho: ficam "mortas" e paradas até a notoriedade pedir guardas. */
+const GUARD_FIRST = enemies.length;
+for (let k = 0; k < GUARD_SLOTS; k++) enemies.push({ ...spawnEnemy(`g${k}`, k < 4 ? 'guarda' : 'inquisidor', 0, -9999), state: 'dead', respawn: 1e9 });
+const guardCd: number[] = Array(GUARD_SLOTS).fill(0);
+const knock: { vx: number; vz: number }[] = enemies.map(() => ({ vx: 0, vz: 0 }));
+const COUNCIL_LOOK = { ...defaultLook('knight'), color: 'original' };
+const buildDmg = (mult: number) => BASE_DAMAGE * mult * combat.formMult * combat.atk * (combat.aura ? auraDamage(artLevels().aura) : 1) * (1 + 0.08 * (combat.level - 1)) * 1.2;
 interface Shot { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; crit: boolean; color: string; radius: number; alive: boolean }
 const shots: Shot[] = [];
 const SKELETON = { ...defaultLook('rogue'), hat: 'none', hair: 'natural', color: 'sombra', outfit: 'none', cape: 'none' };
@@ -27,9 +38,14 @@ function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) 
   if (combat.aura) trainArt('aura');
   const r = damageEnemy(e, amount);
   enemies[i] = r.enemy;
+  { const dx = e.x - player.x, dz = e.z - player.z, d = Math.hypot(dx, dz) || 1, heavy = e.kind === 'golem' || e.kind === 'inquisidor' ? 0.35 : 1; knock[i].vx += (dx / d) * 6 * power * heavy; knock[i].vz += (dz / d) * 6 * power * heavy; }
   impact(e.x, 1, e.z, crit ? '#ffd23c' : color, crit ? power * 1.4 : power);
   addFloat(e.x, 2.4, e.z, String(amount), crit ? '#ffd23c' : '#ffffff', crit);
-  if (r.killed) {
+  if (r.killed && isCouncil(e.kind)) {
+    law.heat = addHeat(law.heat, heatForKill(e.kind)); law.quiet = 0; enemies[i] = { ...enemies[i], respawn: 1e9 };
+    guardCd[i - GUARD_FIRST] = 14; addFloat(e.x, 3, e.z, 'Guarda derrotado — o Conselho vai se vingar!', '#ff8a6a', true);
+    emit(e.x, 1, e.z, 30, { color: '#ffd9a0', speed: 5, life: 0.8, gravity: 2 });
+  } else if (r.killed) {
     combat.kills++;
     emit(e.x, 1, e.z, 40, { color: '#b8ffb0', speed: 6, life: 0.9, gravity: 2 });
     debris.push({ x: e.x, y: 1.2, z: e.z, count: e.kind === 'golem' ? 8 : 4, color: e.kind === 'slime' ? '#5be37a' : e.kind === 'golem' ? '#7a6f66' : '#e8e2d0' });
@@ -58,12 +74,14 @@ function use(a: Ability) {
   if (a.kind === 'melee') {
     addShape({ type: 'slash', x: cx + f.x * 1.3, y: 1.1, z: cz + f.z * 1.3, rot: player.heading, color: a.color, dur: 0.22, size: a.range * 0.75 });
     emit(cx + f.x * 1.8, 1.2, cz + f.z * 1.8, 10, { color: a.color, speed: 3, life: 0.3, gravity: 0 });
+    hitCircle(cx + f.x * a.range * 0.55, cz + f.z * a.range * 0.55, a.range * 0.5 + 0.6, buildDmg(a.mult));
     enemies.forEach((e, i) => { if (e.state !== 'dead' && inArc(cx, cz, player.heading, e.x, e.z, a.range + ENEMY_TYPES[e.kind].radius, 120)) hurtEnemy(e, i, a.mult, a.color); });
   } else if (a.kind === 'nova') {
     addShape({ type: 'ring', x: cx, y: 0.15, z: cz, rot: 0, color: a.color, dur: 0.5, size: a.radius });
     addShape({ type: 'ring', x: cx, y: 0.3, z: cz, rot: 0, color: '#ffffff', dur: 0.35, size: a.radius * 0.6 });
     emit(cx, 0.5, cz, 60, { color: a.color, speed: a.radius * 1.4, life: 0.6, gravity: 3, spread: 0.3 });
     flash(cx, 2, cz, a.color, 90); fx.shake = 0.4;
+    hitCircle(cx, cz, a.radius, buildDmg(a.mult));
     enemies.forEach((e, i) => { if (e.state !== 'dead' && Math.hypot(e.x - cx, e.z - cz) < a.radius + ENEMY_TYPES[e.kind].radius) hurtEnemy(e, i, a.mult, a.color, 1.2); });
   } else if (a.kind === 'heal') {
     const heal = Math.round(combat.maxHp * (a.mult + 0.1));
@@ -108,12 +126,18 @@ function EnemyView({ index }: { index: number }) {
     if (bars.current) { bars.current.quaternion.copy(cam.quaternion); bars.current.visible = e.hp < ENEMY_TYPES[kind].hp; }
     if (bar.current) { const p = e.hp / ENEMY_TYPES[kind].hp; bar.current.scale.x = Math.max(0.001, p); bar.current.position.x = -(1 - p) / 2; }
   });
-  const h = kind === 'golem' ? 4 : kind === 'esqueleto' ? 2.6 : 1.8;
+  const h = kind === 'golem' ? 4 : kind === 'inquisidor' ? 3.2 : kind === 'esqueleto' || kind === 'guarda' ? 2.6 : 1.8;
   return (
     <group ref={group}>
       {kind === 'slime' && slimeMesh()}
       {kind === 'golem' && golemMesh()}
       {kind === 'esqueleto' && near && <group scale={1.1}><Avatar look={SKELETON} armed="espada" getAnim={() => (enemies[index].state === 'chase' || enemies[index].state === 'return' ? 'Running_A' : enemies[index].state === 'windup' ? '1H_Melee_Attack_Chop' : 'Idle')} /></group>}
+      {(kind === 'guarda' || kind === 'inquisidor') && near && (
+        <group scale={kind === 'inquisidor' ? 1.4 : 1.1}>
+          <Avatar look={COUNCIL_LOOK} armed="espada" getAnim={() => (enemies[index].state === 'chase' || enemies[index].state === 'return' ? 'Running_A' : enemies[index].state === 'windup' ? '1H_Melee_Attack_Chop' : 'Idle')} />
+          <mesh rotation-x={-Math.PI / 2} position-y={0.08}><ringGeometry args={[0.7, 0.85, 24]} /><meshBasicMaterial color={kind === 'inquisidor' ? '#ff3b3b' : '#ffcf5a'} transparent opacity={0.8} depthWrite={false} /></mesh>
+        </group>
+      )}
       <group ref={bars} position-y={h}>
         <mesh><planeGeometry args={[1.1, 0.14]} /><meshBasicMaterial color="#220" depthTest={false} transparent opacity={0.8} /></mesh>
         <mesh ref={bar} position-z={0.01}><planeGeometry args={[1, 0.1]} /><meshBasicMaterial color="#ff3b4a" depthTest={false} /></mesh>
@@ -187,6 +211,26 @@ export function Combat() {
     }
 
     const alive = !combat.dead, lv2 = artLevels();
+    // ---- O Conselho: notoriedade, guardas e inquisidores ----
+    law.quiet += dt; law.heat = decayHeat(law.heat, law.quiet, dt);
+    const lvl = heatLevel(law.heat);
+    if (lvl !== law.level) {
+      const up = lvl > law.level; law.level = lvl;
+      addFloat(player.x, 3.4, player.z, up ? `Conselho: ${LEVEL_NAMES[lvl]}` : `Conselho: ${LEVEL_NAMES[lvl]} (acalmou)`, up ? '#ff7a5a' : '#9fe8b0', true);
+    }
+    { const w = wanted(law.level);
+      for (let k = 0; k < GUARD_SLOTS; k++) {
+        const i = GUARD_FIRST + k, e = enemies[i], want = k < 4 ? k < w.guards : k - 4 < w.inquisitors; guardCd[k] = Math.max(0, guardCd[k] - dt);
+        if (e.state === 'dead' && e.respawn < 1e8) enemies[i] = { ...e, respawn: 1e9 };
+        const active = e.state !== 'dead';
+        if (want && !active && alive && guardCd[k] <= 0) {
+          const a = Math.random() * 6.28, d = 28 + Math.random() * 8, x = player.x + Math.cos(a) * d, z = player.z + Math.sin(a) * d;
+          enemies[i] = { ...spawnEnemy(e.id, e.kind, x, z), state: 'chase' }; emit(x, 0.3, z, 30, { color: '#ffd9a0', speed: 2, life: 1, gravity: -1, up: 2 });
+        } else if (!want && active) { enemies[i] = { ...e, state: 'dead', respawn: 1e9 }; }
+        else if (active) enemies[i] = { ...e, home: [e.x, e.z], hp: e.hp };
+      }
+    }
+    enemies.forEach((e, i) => { const k = knock[i]; if (k.vx || k.vz) { if (e.state !== 'dead') enemies[i] = { ...e, x: e.x + k.vx * dt, z: e.z + k.vz * dt }; k.vx *= Math.max(0, 1 - 7 * dt); k.vz *= Math.max(0, 1 - 7 * dt); if (Math.abs(k.vx) + Math.abs(k.vz) < 0.05) { k.vx = 0; k.vz = 0; } } });
     document.documentElement.classList.toggle('foresight', combat.slowT > 0);
     enemies.forEach((e, i) => {
       // Previsão: com a Percepção ativa, o tempo desacelera quando um golpe inimigo está prestes a acertar
@@ -232,6 +276,10 @@ export function Combat() {
           emit(s.x, 0.8, s.z, 50, { color: s.color, speed: 7, life: 0.7, gravity: 5 }); flash(s.x, 2, s.z, s.color, 100); fx.shake = 0.35;
           enemies.forEach((e, i) => { if (e.state !== 'dead' && Math.hypot(e.x - s.x, e.z - s.z) < s.radius + ENEMY_TYPES[e.kind].radius) hurtEnemy(e, i, s.dmg, s.color, 1.1); });
         } else hurtEnemy(enemies[hit], hit, s.dmg, s.color);
+      } else if (buildingBoxes.some((b) => s.y < b.hy * 2 && distToBox(s.x, s.z, b) < 0.3)) {
+        s.alive = false; const R = Math.max(2.5, s.radius);
+        addShape({ type: 'ring', x: s.x, y: 0.2, z: s.z, rot: 0, color: s.color, dur: 0.4, size: R }); emit(s.x, 1, s.z, 30, { color: s.color, speed: 5, life: 0.6, gravity: 5 });
+        hitCircle(s.x, s.z, R, buildDmg(s.dmg) * (s.radius > 0 ? 1.4 : 0.6));
       } else if (s.life <= 0) s.alive = false;
     });
     for (let i = shots.length - 1; i >= 0; i--) if (!shots[i].alive) shots.splice(i, 1);

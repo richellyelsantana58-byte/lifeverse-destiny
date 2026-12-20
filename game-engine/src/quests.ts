@@ -1,6 +1,6 @@
 import type { EnemyKind } from './combat';
 /** Valores espelhados na função report_kill do banco (o servidor é quem vale). */
-export const KILL_REWARD: Record<EnemyKind, { xp: number; essence: number }> = { slime: { xp: 12, essence: 1 }, esqueleto: { xp: 25, essence: 1 }, golem: { xp: 80, essence: 3 } };
+export const KILL_REWARD: Record<EnemyKind, { xp: number; essence: number }> = { slime: { xp: 12, essence: 1 }, esqueleto: { xp: 25, essence: 1 }, golem: { xp: 80, essence: 3 }, guarda: { xp: 0, essence: 0 }, inquisidor: { xp: 0, essence: 0 } };
 export const KILL_MIN_INTERVAL_S = 1.5;
 export const QUESTS = [
   { id: 'slimes5', title: 'Dedetização', text: 'Derrote 5 slimes.', kind: 'slime' as EnemyKind, target: 5, xp: 100 },

@@ -6,7 +6,10 @@ import { QUALITY, QUALITY_ORDER } from '@engine/quality';
 import { propBodies } from '../game/PhysProps';
 import { artLevels } from '../game/arts';
 import { ARTS, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, tierName, type ArtId } from '@engine/haki';
-import { observeInfo } from '../store';
+import { law, observeInfo } from '../store';
+import { enemies } from '../game/Combat';
+import { bstate } from '../game/destruction';
+import { LEVEL_NAMES } from '@engine/law';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
@@ -94,6 +97,21 @@ function CombatButtons() {
   );
 }
 
+/** Indicador de notoriedade perante o Conselho. */
+function Wanted() {
+  useCombatTick();
+  if (law.heat < 1) return null;
+  const lv = law.level;
+  return (
+    <div className={`wanted lv${lv}`}>
+      <div className="stars">{[1, 2, 3, 4, 5].map((k) => <i key={k} className={k <= lv ? 'on' : ''}>★</i>)}</div>
+      <b>{LEVEL_NAMES[lv]}</b>
+      <div className="bar"><span style={{ width: `${Math.min(100, law.heat)}%` }} /></div>
+      {lv >= 2 && <small>O Conselho está caçando você</small>}
+    </div>
+  );
+}
+
 /** Botões das artes (Percepção, Aura, Soberania) e o quadro de leitura da Percepção. */
 function Arts() {
   useCombatTick();
@@ -163,7 +181,7 @@ export function Hud() {
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
   useEffect(() => {
     // acesso somente leitura para testes automatizados
-    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState, props: () => propBodies.map((b) => b.translation()) };
+    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState, law, enemies, bs: () => bstate, props: () => propBodies.map((b) => b.translation()) };
   }, []);
   if (!ready) return null;
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
@@ -185,6 +203,7 @@ export function Hud() {
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
       <Vitals />
       <Arts />
+      <Wanted />
       <Joystick />
       <div className="actions">
         <CombatButtons />

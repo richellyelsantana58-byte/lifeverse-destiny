@@ -30,3 +30,10 @@ potência de 2 de nível, com "Absoluto +N" depois do último nome.
 - Percepção: mostra previsão de vitória/derrota, ponto fraco (dano extra), intenção e stats conforme o patamar; câmera lenta de antevisão.
 - Aura: dano e armadura crescem com o nível; gasta energia; chamas, raios e anel no chão.
 - Soberania: pulso que paralisa inimigos de nível menor (cúpula visual); custo 40, recarga 14 s.
+
+## O Conselho (lei da cidade) e construções destrutíveis
+- Ataques (corpo a corpo, áreas e projéteis) danificam construções: rachaduras a 66% e 33%, desabamento ao zerar (2,4 s), colisor removido, reconstrução após 240 s se o jogador estiver longe.
+- Dano a construções gera Notoriedade (proporcional ao tamanho). Níveis: Cidadão, Observado (10), Procurado (25), Perseguido (45), Inimigo da cidade (70), Fora da lei (90).
+- Nível 2+: guardas do Conselho caçam o jogador; nível 4+: inquisidores. Matar guardas aumenta a notoriedade e eles voltam após 14 s se ainda forem pedidos.
+- A notoriedade cai sozinha após 20 s sem crimes.
+- **Limitação atual:** a notoriedade e a destruição são calculadas no cliente (sem validação do servidor); precisam virar regra do servidor antes do multiplayer.
