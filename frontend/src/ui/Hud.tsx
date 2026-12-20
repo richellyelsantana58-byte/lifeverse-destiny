@@ -9,10 +9,12 @@ import { ARTS, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, tierName, type ArtId } from '
 import { law, observeInfo } from '../store';
 import { enemies } from '../game/Combat';
 import { bstate } from '../game/destruction';
-import { Icon, Logo } from './icons';
+import { Icon } from './icons';
+import { QUESTS, questProgress } from '@engine/quests';
+import { peers } from '../game/net';
 import { cleanRoom } from '@engine/net';
 import { sendChat, useNet } from '../game/net';
-import { LEVEL_NAMES } from '@engine/law';
+import { LEVEL_NAMES, isCouncil } from '@engine/law';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
@@ -72,16 +74,59 @@ function useCombatTick() {
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 100); return () => window.clearInterval(t); }, []);
 }
 const buzz = (ms = 10) => { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } };
+/** Minimapa circular: gira com a câmera, mostra ilhas, ruas, moradores, inimigos e amigos. */
+function Minimap() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current!, g = cv.getContext('2d')!, R = 70, S = cv.width / 2 / R;
+    const draw = () => {
+      const c = cv.width / 2; g.clearRect(0, 0, cv.width, cv.height);
+      g.save(); g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.clip(); g.fillStyle = '#1c5d86'; g.fillRect(0, 0, cv.width, cv.height);
+      g.translate(c, c); g.rotate(input.yaw + Math.PI); g.scale(S, S); g.translate(-player.x, -player.z);
+      for (const i of ISLANDS) { g.fillStyle = i.ground; g.beginPath(); g.arc(i.x, i.z, i.r, 0, 7); g.fill(); g.strokeStyle = '#f2dfa7'; g.lineWidth = 1.2; g.stroke(); }
+      g.strokeStyle = '#b8905c'; g.lineWidth = 4; for (const b of BRIDGES) { g.beginPath(); g.moveTo(b.x - Math.sin(b.angle) * b.length / 2, b.z - Math.cos(b.angle) * b.length / 2); g.lineTo(b.x + Math.sin(b.angle) * b.length / 2, b.z + Math.cos(b.angle) * b.length / 2); g.stroke(); }
+      g.fillStyle = '#4a4f5c'; for (const r of ROADS) { g.fillRect(r * TILE - 2.5, -55, 5, 110); g.fillRect(-55, r * TILE - 2.5, 110, 5); }
+      g.fillStyle = '#d9b38c'; for (const b of buildings) if (Math.abs(b.x - player.x) < R && Math.abs(b.z - player.z) < R) g.fillRect(b.x - 4, b.z - 4, 8, 8);
+      g.fillStyle = '#ff7ab0'; for (const n of npcStates) { g.beginPath(); g.arc(n.x, n.z, 1.6, 0, 7); g.fill(); }
+      g.fillStyle = '#ff3b3b'; for (const e of enemies) if (e.state !== 'dead' && Math.hypot(e.x - player.x, e.z - player.z) < R * 1.4) { g.beginPath(); g.arc(e.x, e.z, isCouncil(e.kind) ? 2.4 : 1.8, 0, 7); g.fill(); }
+      g.fillStyle = '#5be0ff'; for (const pe of peers.values()) { g.beginPath(); g.arc(pe.x, pe.z, 2.2, 0, 7); g.fill(); }
+      g.restore();
+      g.save(); g.translate(c, c); g.rotate(input.yaw + Math.PI - player.heading + Math.PI); // seta do jogador
+      g.fillStyle = '#4fd0ff'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 8); g.lineTo(0, 4); g.lineTo(-7, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
+      g.save(); g.translate(c, c); g.rotate(input.yaw + Math.PI); g.fillStyle = '#fff'; g.font = 'bold 15px system-ui'; g.textAlign = 'center'; g.fillText('N', 0, -c + 18); g.restore();
+    };
+    draw(); const t = window.setInterval(draw, 100); return () => window.clearInterval(t);
+  }, []);
+  return <canvas ref={ref} className="minimap" width={190} height={190} />;
+}
+function QuestTracker() {
+  useCombatTick();
+  const quests = useUi((s) => s.character?.quests);
+  const q = QUESTS.find((x) => !questProgress(quests, x.id).done) ?? null;
+  if (!q) return null;
+  let d = Infinity; for (const e of enemies) if (e.kind === q.kind && e.state !== 'dead') d = Math.min(d, Math.hypot(e.x - player.x, e.z - player.z));
+  const p = questProgress(quests, q.id);
+  return <div className="quest"><i className="diamond" /><div><b>{q.title}</b><span>{q.text} ({p.n}/{q.target})</span>{Number.isFinite(d) && <em>{Math.round(d)}m ➤</em>}</div></div>;
+}
+function Portrait() {
+  useCombatTick();
+  const hpP = Math.max(0, Math.min(100, (combat.hp / combat.maxHp) * 100));
+  return <div className="portrait"><div className="face"><Icon name={CLASSES[combat.cls].name === 'Mago' ? 'spark' : 'swords'} size={30} /></div><div className="mini"><i style={{ width: `${hpP}%` }} /><span>Nv. {combat.level}</span></div></div>;
+}
+function FpsLine() {
+  const [fps, setFps] = useState(0), online = useNet((s) => s.online), status = useNet((s) => s.status);
+  useEffect(() => { let n = 0, t0 = performance.now(), raf = 0; const loop = () => { n++; const t = performance.now(); if (t - t0 >= 1000) { setFps(n); n = 0; t0 = t; } raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); return () => cancelAnimationFrame(raf); }, []);
+  return <div className="fps">FPS: {fps}{status === 'online' ? ` · Jogadores: ${online}` : ''}</div>;
+}
 function Vitals() {
   useCombatTick();
   const hpP = Math.max(0, Math.min(100, (combat.hp / combat.maxHp) * 100));
   return (
     <>
       <div className="vitals">
-        <div className="bar hp" data-low={hpP < 30}><Icon name="heart" size={18} fill /><div className="track"><i style={{ width: `${hpP}%` }} /><span>{Math.ceil(combat.hp)}/{combat.maxHp}</span></div></div>
-        <div className="bar en"><Icon name="bolt" size={18} fill /><div className="track"><i style={{ width: `${combat.energy}%` }} /><span>{Math.round(combat.energy)}/100</span></div></div>
+        <div className="bar hp" data-low={hpP < 30}><b className="lv">Nv. {combat.level}</b><div className="track"><i style={{ width: `${hpP}%` }} /><span>{Math.ceil(combat.hp)}/{combat.maxHp}</span></div></div>
+        <div className="bar en"><Icon name="bolt" size={14} fill /><div className="track"><i style={{ width: `${combat.energy}%` }} /><span>{Math.round(combat.energy)}/100</span></div></div>
       </div>
-      <div className="chip"><Icon name="swords" size={18} /><span>{CLASSES[combat.cls].name} <b>•</b> nv {combat.level} <b>•</b> Abates: {combat.kills}</span></div>
     </>
   );
 }
@@ -249,18 +294,22 @@ export function Hud() {
   return (
     <div className="hud">
       <div className="lcol">
-        <div className="badge"><Logo size={44} /><div><b>LIFEVERSE</b><span>{name ?? 'Demo'} <i>•</i> {clockLabel(hour)}</span><span className="where"><Icon name="pin" size={13} fill /> {place}</span></div></div>
-        <Vitals />
+        <div className="mapwrap"><Minimap /><div className="place"><Icon name="pin" size={16} fill /> <span>{place}<small>{clockLabel(hour)}</small></span></div></div>
+        <QuestTracker />
         <OnlineRow />
         <Wanted />
       </div>
+      <Vitals />
+      <Portrait />
+      <FpsLine />
       <nav>
         <button onClick={() => set({ sound: !sound })}><Icon name={sound ? 'speaker' : 'mute'} /><span>Som</span></button>
-        <button onClick={open('inventory')}><Icon name="bag" /><span>Itens</span></button>
+        <button onClick={open('inventory')}><Icon name="bag" /><span>Inventário</span></button>
         <button onClick={open('map')}><Icon name="pin" /><span>Mapa</span></button>
         {hasAccount && <button onClick={open('shop')}><Icon name="coin" /><span>Loja</span></button>}
         {hasPower && <button onClick={open('power')}><Icon name="spark" /><span>Poder</span></button>}
         {isAdmin && <button onClick={open('admin')}><Icon name="gear" /><span>Admin</span></button>}
+        <button onClick={open('character')}><Icon name="alert" /><span>Missões</span></button>
         <button onClick={() => useNet.getState().set({ chatOpen: !useNet.getState().chatOpen })}><Icon name="chat" /><span>Chat</span></button>
         <button onClick={open('character')}><Icon name="menu" /><span>Menu</span></button>
       </nav>

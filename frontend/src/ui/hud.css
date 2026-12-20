@@ -54,3 +54,19 @@
 .act .lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-height: 420px) { .chip { font-size: 10px; gap: 5px; padding: 3px 8px; } .chip b { margin: 0; } }
+
+/* ===== layout inspirado na referência: minimapa, missão, retrato, barra inferior ===== */
+.mapwrap { position: relative; height: clamp(84px, 27vh, 150px); } .minimap { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(20,24,34,.85), 0 6px 14px rgba(0,0,0,.5); background: #1c5d86; }
+.place { position: absolute; left: calc(clamp(84px, 27vh, 150px) * .8); top: 8px; display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; background: var(--glass); border: 1.5px solid var(--edge); border-radius: 12px; white-space: nowrap; font-size: clamp(11px, 3vh, 17px); font-weight: 600; } .place small { display: block; font-size: .75em; opacity: .7; font-weight: 500; }
+.quest { display: flex; gap: 8px; padding: 6px 10px; background: var(--glass); border: 1.5px solid var(--edge); border-radius: 12px; font-size: clamp(10px, 2.8vh, 15px); line-height: 1.25; }
+.quest b { display: block; font-size: 1.05em; } .quest span { display: block; opacity: .85; } .quest em { font-style: normal; color: #ffd86b; font-weight: 700; }
+.quest .diamond { flex: none; width: 18px; height: 18px; margin-top: 3px; transform: rotate(45deg); border-radius: 4px; background: #f5b82e; box-shadow: 0 0 8px #f5b82e; }
+.vitals { position: absolute; left: calc(var(--b) * 2.2 + 34px); bottom: 10px; width: min(32vw, 420px); padding: 0; background: none; border: 0; box-shadow: none; }
+.vitals .lv { font-size: clamp(11px, 3vh, 16px); white-space: nowrap; } .vitals .en .track { height: clamp(8px, 2.2vh, 12px); } .vitals .en .track span { display: none; }
+.vitals .hp .track { height: clamp(16px, 4.6vh, 24px); border-radius: 12px; }
+.portrait { position: absolute; right: max(10px, env(safe-area-inset-right)); top: calc(clamp(50px, 15.5vh, 72px) + 18px); width: clamp(54px, 15vh, 84px); text-align: center; }
+.portrait .face { width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 30%, #3a4156, #12151f); border: 2px solid rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(20,24,34,.85), 0 4px 10px rgba(0,0,0,.5); }
+.portrait .mini { position: relative; height: 13px; margin-top: 4px; border-radius: 7px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.3); overflow: hidden; } .portrait .mini i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7af27a, #2fae3a); } .portrait .mini span { position: absolute; inset: 0; font-size: 10px; font-weight: 700; line-height: 12px; text-shadow: 0 1px 2px #000; }
+.fps { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: 3px; font-size: 10px; opacity: .75; text-shadow: 0 1px 2px #000; pointer-events: none; display: none; }
+.hud nav { gap: 5px; }
+@media (min-height: 500px) { .fps { display: block; } }

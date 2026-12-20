@@ -24,6 +24,7 @@ const P: Record<string, ReactNode> = {
   flame: <path d="M12 2.5c1 4.2 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-3.6 2.2-4.6.1 2 1 3 2 3.2-.8-4-.2-6.6 1.3-9.6z" />,
   people: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c0-3.4 2.6-5.5 6-5.5s6 2.1 6 5.5M15.5 14c3 0 5.5 1.7 5.5 4.5" /></>,
   skull: <><path d="M5 11a7 7 0 0 1 14 0v3l-2 1v3h-3v-2h-4v2H7v-3l-2-1z" /><circle cx="9.5" cy="11.5" r="1.3" /><circle cx="14.5" cy="11.5" r="1.3" /></>,
+  alert: <><rect x="3.5" y="3.5" width="17" height="17" rx="4" /><path d="M12 8v5M12 16.5h.01" strokeWidth="2.6" /></>,
   star: <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z" />,
   shield: <path d="M12 3l8 3v6c0 4.5-3.2 7.6-8 9-4.8-1.4-8-4.5-8-9V6z" />,
 };
