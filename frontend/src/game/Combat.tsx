@@ -217,14 +217,14 @@ export function Combat() {
     player.actionT = Math.max(0, player.actionT - dt);
     // ---- trava de mira ----
     const lockOk = (i: number) => i >= 0 && !!enemies[i] && enemies[i].state !== 'dead' && Math.hypot(enemies[i].x - player.x, enemies[i].z - player.z) < 40;
-    if (!lockOk(combat.lock)) combat.lock = -1;
-    if (input.lock || input.cycle) {
+    if (combat.lock >= 0 && !lockOk(combat.lock)) combat.lock = -2; // alvo morreu ou fugiu: continua com a trava livre
+    if (input.lock) combat.lock = combat.lock === -1 ? -2 : -1;  // Q: trava livre liga/desliga (sem alvo)
+    if (input.cycle) {                                           // Tab: marca/troca o alvo mais próximo
       const order = enemies.map((e, i) => ({ i, d: Math.hypot(e.x - player.x, e.z - player.z) })).filter((o) => lockOk(o.i) && o.d < 32).sort((a, b) => a.d - b.d);
-      if (input.lock && combat.lock >= 0) combat.lock = -1;
-      else if (order.length) { const at = order.findIndex((o) => o.i === combat.lock); combat.lock = order[(at + 1) % order.length].i; }
-      else if (input.lock) addFloat(player.x, 2.6, player.z, 'Nenhum alvo por perto', '#8fb0ff');
-      input.lock = input.cycle = false;
+      if (order.length) { const at = order.findIndex((o) => o.i === combat.lock); combat.lock = order[(at + 1) % order.length].i; }
+      else addFloat(player.x, 2.6, player.z, 'Nenhum alvo por perto', '#8fb0ff');
     }
+    input.lock = input.cycle = false;
     combat.energy = Math.min(combat.energyMax, combat.energy + combat.energyRegen * dt);
     if (!combat.dead && combat.regen > 0) combat.hp = Math.min(combat.maxHp, combat.hp + combat.maxHp * combat.regen * dt);
 

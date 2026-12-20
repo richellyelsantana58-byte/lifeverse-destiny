@@ -33,14 +33,23 @@ export const buildingBoxes: Box[] = buildings.map((b) => {
 });
 
 export const PLAZA = { x: 15, z: 15 };
-export const trees: { x: number; z: number; s: number }[] = [
-  ...[[7, 7], [23, 7], [7, 23], [23, 23]].map(([x, z]) => ({ x, z, s: 1 })),
+/** v: 0 pinheiro, 1 carvalho, 2 bétula, 3 árvore seca; isl: índice da ilha. */
+export interface Tree { x: number; z: number; s: number; v: number; isl: number }
+const variant = (k: number, mix: number[]) => mix[((k * 2654435761) >>> 0) % mix.length];
+export const trees: Tree[] = [
+  ...[[7, 7], [23, 7], [7, 23], [23, 23]].map(([x, z]) => ({ x, z, s: 1.1, v: 1, isl: 0 })),
 ];
 // Bosques da ilha inicial, deixando livres a cidade, o castelo e as saídas para as pontes.
 for (const t of scatter(ISLANDS[0], 900, 3)) {
   const inCity = Math.abs(t.x) < 62 && Math.abs(t.z) < 62, castle = Math.abs(t.x) < 24 && t.z < -55 && t.z > -90;
   if (inCity || castle || Math.abs(t.x) < 8 || Math.abs(t.z) < 8 || (t.x > 60 && t.z < -60)) continue;
-  trees.push(t);
+  trees.push({ ...t, v: variant(trees.length, [0, 0, 1, 1, 1, 2]), isl: 0 });
+}
+// Bosques das outras ilhas (colisão só perto do jogador, ver City.tsx).
+const FORESTS: [string, number, number[]][] = [['esmeralda', 1300, [1, 1, 0, 0, 2]], ['geada', 380, [0, 0, 0, 2]], ['brasa', 140, [3]], ['veu', 160, [1, 2]], ['dunas', 40, [3]]];
+for (const [id, n, mix] of FORESTS) {
+  const isl = ISLANDS.findIndex((i) => i.id === id);
+  for (const t of scatter(ISLANDS[isl], n, 5 + isl)) trees.push({ ...t, v: variant(trees.length, mix), isl });
 }
 
 export const props: Placement[] = [

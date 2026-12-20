@@ -28,7 +28,7 @@ import { bindControls } from './controls';
 import { setAmbience } from './audio';
 import { AccountMenu } from '../account/AccountMenu';
 
-const KEYS: [string, string][] = [['W A S D', 'Mover'], ['Shift', 'Correr'], ['Espaço', 'Pular'], ['J', 'Atacar'], ['K', 'Habilidade'], ['U', 'Suprema'], ['R', 'Transformar'], ['L', 'Esquivar'], ['Q', 'Travar mira'], ['Tab', 'Trocar alvo'], ['E', 'Interagir'], ['F', 'Percepção'], ['G', 'Aura'], ['H', 'Soberania'], ['P', 'Atributos'], ['I', 'Inventário'], ['M', 'Mapa'], ['Enter', 'Chat'], ['Mouse', 'Girar câmera · roda: zoom']];
+const KEYS: [string, string][] = [['W A S D', 'Mover'], ['Shift', 'Correr'], ['Espaço', 'Pular'], ['J', 'Atacar'], ['K', 'Habilidade'], ['U', 'Suprema'], ['R', 'Transformar'], ['L', 'Esquivar'], ['Q', 'Travar (livre)'], ['Tab', 'Marcar/trocar alvo'], ['E', 'Interagir'], ['F', 'Percepção'], ['G', 'Aura'], ['H', 'Soberania'], ['P', 'Atributos'], ['I', 'Inventário'], ['M', 'Mapa'], ['Enter', 'Chat'], ['Mouse', 'Girar câmera · roda: zoom']];
 function KeyHints() {
   const [open, setOpen] = useState(true);
   return (
@@ -40,7 +40,8 @@ function KeyHints() {
 }
 function LockBtn() {
   useCombatTick();
-  return <button className={`lockbtn ${combat.lock >= 0 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.lock = true; }} onDoubleClick={() => { input.cycle = true; }} aria-label="Travar mira"><Icon name="target" size={28} /><span>{combat.lock >= 0 ? 'Travado' : 'Mirar'}</span></button>;
+  return <><button className={`lockbtn ${combat.lock !== -1 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.lock = true; }} aria-label="Travar mira"><Icon name="target" size={28} /><span>{combat.lock === -1 ? 'Travar' : 'Travado'}</span></button>
+    <button className={`lockbtn alvo ${combat.lock >= 0 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.cycle = true; }} aria-label="Marcar alvo"><Icon name="skull" size={24} /><span>Alvo</span></button></>;
 }
 function Joystick() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
 import { CASTLE_BOXES } from '@engine/decor';
 import { Decor } from './Decor';
+import { Trees } from './Trees';
 import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, type Box, type Placement } from '@engine/world';
 import { useModel } from './assets';
 import { windify } from './shaders';
@@ -78,16 +79,9 @@ function Models({ list, shadow, kind }: { list: Placement[]; shadow: boolean; ki
   return <>{parts.map((x) => <Instances key={x.key} geometry={x.mesh.geometry} material={x.material} matrices={x.matrices} shadow={shadow} />)}</>;
 }
 
-const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 2, 6);
-const crownGeo = new THREE.ConeGeometry(1.5, 3.6, 7);
 const trunkMat = detailify(new THREE.MeshStandardMaterial({ color: '#6b4a32', roughness: 0.95 }), 'prop');
 const castleWall = detailify(new THREE.MeshStandardMaterial({ color: '#b9b4c7', roughness: 0.9 }), 'wall');
 const castleBlock = detailify(new THREE.MeshStandardMaterial({ color: '#a9a3b8', roughness: 0.9 }), 'wall');
-const crownMat = windify(new THREE.MeshLambertMaterial({ color: '#2f7d4a' }), 1.2, 3.6);
-const crownStill = new THREE.MeshLambertMaterial({ color: '#2f7d4a' });
-const treeMatrices = (y: number) => trees.map((t) => new THREE.Matrix4().compose(
-  new THREE.Vector3(t.x, y * t.s, t.z), new THREE.Quaternion(), new THREE.Vector3(t.s, t.s, t.s)));
-
 /** Vila: casas montadas com peças do MegaKit; cada peça de cada casa é uma instância (poucas draw calls). */
 interface Slot { mesh: THREE.InstancedMesh; index: number; local: THREE.Matrix4 }
 function Village({ shadow }: { shadow: boolean }) {
@@ -157,7 +151,6 @@ export function City({ low }: { low: boolean }) {
         <Cuboids boxes={propBoxes} />
         <Cuboids boxes={castleBoxes} />
         <CylinderCollider args={[0.5, 3]} position={[PLAZA.x, 0.5, PLAZA.z]} />
-        {trees.map((t, i) => <CylinderCollider key={i} args={[1.5, 0.35 * t.s]} position={[t.x, 1.5, t.z]} />)}
         {/* degraus para testar autostep */}
         {[0, 1, 2].map((k) => <CuboidCollider key={k} args={[2, 0.15 * (k + 1), 0.4]} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} />)}
       </RigidBody>
@@ -168,8 +161,7 @@ export function City({ low }: { low: boolean }) {
       <Models list={roads} shadow={false} kind="road" />
       <Village shadow={!low} />
       <Models list={props} shadow={!low} kind="prop" />
-      <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
-      <Instances geometry={crownGeo} material={q.windSway ? crownMat : crownStill} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
+      <Trees low={low} sway={q.windSway} />
       <Decor low={low} />
     </>
   );

@@ -55,17 +55,17 @@ export function Player() {
     if (combat.dead) { input.x = 0; input.y = 0; input.jump = false; }
     const running = useUi.getState().running;
     const dodging = combat.dodgeT > 0;
-    const locked = combat.lock >= 0 ? enemies[combat.lock] : null;
+    const locked = combat.lock >= 0 ? enemies[combat.lock] : null, freeLock = combat.lock === -2;
     const toLock = locked ? Math.atan2(locked.x - player.x, locked.z - player.z) : 0;
     const wantDir = cameraRelative(input.x, input.y, input.yaw);
     // esquiva: rola na direção do movimento (ou para trás se travado e parado)
-    if (dodging && !player.dodgeSet) { player.dodgeSet = true; player.dodgeDir = Math.hypot(input.x, input.y) > 0.1 ? Math.atan2(wantDir.x, wantDir.z) : (locked ? toLock + Math.PI : player.heading); }
+    if (dodging && !player.dodgeSet) { player.dodgeSet = true; player.dodgeDir = Math.hypot(input.x, input.y) > 0.1 ? Math.atan2(wantDir.x, wantDir.z) : (locked ? toLock + Math.PI : freeLock ? input.yaw + Math.PI : player.heading); }
     if (!dodging) player.dodgeSet = false;
     const amountIn = Math.min(1, Math.hypot(input.x, input.y));
     const dir = dodging ? { x: Math.sin(player.dodgeDir), z: Math.cos(player.dodgeDir) } : wantDir;
     const amount = dodging ? 1 : amountIn;
     const atkSlow = player.actionT > 0.25 ? 0.5 : 1;
-    const speed = (dodging ? DODGE.speed : (running ? RUN_SPEED : WALK_SPEED) * atkSlow) * combat.speed * (locked && !running ? 0.9 : 1);
+    const speed = (dodging ? DODGE.speed : (running ? RUN_SPEED : WALK_SPEED) * atkSlow) * combat.speed * ((locked || freeLock) && !running ? 0.9 : 1);
     // aceleração suave: o corpo ganha e perde velocidade em vez de começar/parar de uma vez
     const k = 1 - Math.exp(-dt * (dodging ? 40 : amount > 0.05 ? 11 : 14));
     vel.current.x += (dir.x * speed * amount - vel.current.x) * k; vel.current.z += (dir.z * speed * amount - vel.current.z) * k;
@@ -88,6 +88,7 @@ export function Player() {
     const moving = Math.hypot(vel.current.x, vel.current.z) > 0.6;
     if (!combat.dead) {
       if (locked && !dodging) player.heading = turnToward(player.heading, toLock, dt * 14);   // travado: sempre encara o alvo
+      else if (freeLock && !dodging) player.heading = turnToward(player.heading, input.yaw, dt * 14); // trava livre: encara para onde a câmera olha
       else if (dodging) player.heading = turnToward(player.heading, player.dodgeDir, dt * 20);
       else if (amount > 0.05) player.heading = turnToward(player.heading, Math.atan2(dir.x, dir.z), dt * 12);
     }
