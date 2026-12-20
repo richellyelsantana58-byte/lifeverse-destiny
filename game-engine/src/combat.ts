@@ -1,6 +1,6 @@
 import type { ClassId } from './classes';
 
-export type AbilityKind = 'melee' | 'bolt' | 'nova' | 'volley' | 'heal';
+export type AbilityKind = 'melee' | 'bolt' | 'nova' | 'volley' | 'heal' | 'beam' | 'storm' | 'wave';
 export interface Ability { name: string; kind: AbilityKind; cost: number; cooldown: number; mult: number; range: number; radius: number; color: string; anim: string }
 export const CLASS_KIT: Record<ClassId, { basic: Ability; skill: Ability; weapon: string; hpMult: number }> = {
   guerreiro: { weapon: 'espada', hpMult: 1.15,

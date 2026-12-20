@@ -63,6 +63,48 @@ function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) 
     } else { addFloat(e.x, 3, e.z, '+1 Essência', '#9dffb0'); ui.set({ inventory: addItem(ui.inventory, 'Essência') }); }
   }
 }
+/** Poderes prolongados (raio, tempestade, onda): rodam por alguns instantes e causam dano por pulsos. */
+interface Cast { kind: 'beam' | 'storm' | 'wave'; a: Ability; t: number; dur: number; x: number; z: number; ang: number; tick: number; hit: Set<number> }
+const casts: Cast[] = [];
+function stepCasts(dt: number) {
+  for (const c of casts) {
+    c.t += dt; c.tick -= dt;
+    const col = c.a.color;
+    if (c.kind === 'beam') {
+      const L = Math.min(40, Math.max(14, c.a.range)), sx = Math.sin(c.ang), sz = Math.cos(c.ang), ox = player.x + sx * 0.8, oz = player.z + sz * 0.8;
+      for (let k = 0; k < 34; k++) { const d = Math.random() * L, j = (Math.random() - 0.5) * 0.5; emit(ox + sx * d - sz * j, 1.3 + j, oz + sz * d + sx * j, 1, { color: k % 3 === 0 ? '#ffffff' : col, speed: 0.8, life: 0.25, gravity: 0, up: 0 }); }
+      emit(ox, 1.3, oz, 4, { color: '#ffffff', speed: 3, life: 0.2, gravity: 0 });
+      flash(ox + sx * 3, 1.5, oz + sz * 3, col, 70); fx.shake = Math.max(fx.shake, 0.18);
+      if (c.tick <= 0) {
+        c.tick = 0.12;
+        for (let d = 2; d <= L; d += 3) hitCircle(ox + sx * d, oz + sz * d, 1.6, buildDmg(c.a.mult * 0.16));
+        enemies.forEach((e, i) => { if (e.state === 'dead') return; const rx = e.x - ox, rz = e.z - oz, along = rx * sx + rz * sz, side = Math.abs(rx * sz - rz * sx);
+          if (along > 0 && along < L && side < 1.2 + ENEMY_TYPES[e.kind].radius) hurtEnemy(e, i, c.a.mult * 0.2, col, 0.6); });
+      }
+      const ex = ox + sx * L, ez = oz + sz * L; emit(ex, 1.2, ez, 6, { color: col, speed: 6, life: 0.5, gravity: 6 });
+    } else if (c.kind === 'storm') {
+      if (c.tick <= 0) {
+        c.tick = 0.17; const R = c.a.radius + 4, a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+        for (let k = 0; k < 40; k++) emit(x + (Math.random() - 0.5) * 0.3, Math.random() * 16, z + (Math.random() - 0.5) * 0.3, 1, { color: k % 2 ? '#ffffff' : col, speed: 0.4, life: 0.25, gravity: 0, up: 0 });
+        addShape({ type: 'ring', x, y: 0.2, z, rot: 0, color: col, dur: 0.35, size: 3 }); emit(x, 0.5, z, 24, { color: col, speed: 6, life: 0.5, gravity: 8 });
+        flash(x, 6, z, '#cfe6ff', 130); fx.shake = Math.max(fx.shake, 0.3);
+        hitCircle(x, z, 3, buildDmg(c.a.mult * 0.6));
+        enemies.forEach((e, i) => { if (e.state !== 'dead' && Math.hypot(e.x - x, e.z - z) < 3 + ENEMY_TYPES[e.kind].radius) hurtEnemy(e, i, c.a.mult * 0.45, col, 1.1); });
+      }
+    } else {
+      const r = Math.max(0.5, (c.t / c.dur) * Math.max(8, c.a.range)), half = 1.05;
+      for (let k = 0; k < 28; k++) { const g = c.ang + (Math.random() * 2 - 1) * half; emit(c.x + Math.sin(g) * r, 0.4 + Math.random() * 1.6, c.z + Math.cos(g) * r, 1, { color: k % 4 === 0 ? '#ffffff' : col, speed: 1.5, life: 0.45, gravity: -1, up: 1.2 }); }
+      flash(c.x + Math.sin(c.ang) * r, 1.5, c.z + Math.cos(c.ang) * r, col, 80); fx.shake = Math.max(fx.shake, 0.2);
+      if (c.tick <= 0) {
+        c.tick = 0.06;
+        for (let g = -half; g <= half; g += 0.5) hitCircle(c.x + Math.sin(c.ang + g) * r, c.z + Math.cos(c.ang + g) * r, 1.8, buildDmg(c.a.mult * 0.18));
+        enemies.forEach((e, i) => { if (e.state === 'dead' || c.hit.has(i)) return; const d = Math.hypot(e.x - c.x, e.z - c.z), ang = Math.atan2(e.x - c.x, e.z - c.z), da = Math.abs(Math.atan2(Math.sin(ang - c.ang), Math.cos(ang - c.ang)));
+          if (da < half + 0.2 && Math.abs(d - r) < 2.2) { c.hit.add(i); hurtEnemy(e, i, c.a.mult, col, 1.2); } });
+      }
+    }
+  }
+  for (let i = casts.length - 1; i >= 0; i--) if (casts[i].t >= casts[i].dur) casts.splice(i, 1);
+}
 function use(a: Ability) {
   // mira assistida: vira para o inimigo vivo mais próximo, para facilitar no toque
   const reach = a.kind === 'nova' || a.kind === 'heal' ? 0 : Math.min(a.range + 3, 16);
@@ -83,6 +125,10 @@ function use(a: Ability) {
     flash(cx, 2, cz, a.color, 90); fx.shake = 0.4;
     hitCircle(cx, cz, a.radius, buildDmg(a.mult));
     enemies.forEach((e, i) => { if (e.state !== 'dead' && Math.hypot(e.x - cx, e.z - cz) < a.radius + ENEMY_TYPES[e.kind].radius) hurtEnemy(e, i, a.mult, a.color, 1.2); });
+  } else if (a.kind === 'beam' || a.kind === 'storm' || a.kind === 'wave') {
+    const ahead = Math.min(a.range, 14);
+    casts.push({ kind: a.kind, a, t: 0, dur: a.kind === 'beam' ? 0.9 : a.kind === 'storm' ? 1.4 : 0.55, x: a.kind === 'storm' ? cx + f.x * ahead : cx, z: a.kind === 'storm' ? cz + f.z * ahead : cz, ang: player.heading, tick: 0, hit: new Set() });
+    flash(cx, 2, cz, a.color, 90); fx.shake = 0.3;
   } else if (a.kind === 'heal') {
     const heal = Math.round(combat.maxHp * (a.mult + 0.1));
     combat.hp = Math.min(combat.maxHp, combat.hp + heal);
@@ -264,6 +310,7 @@ export function Combat() {
           intent: rv.intent ? (e.state === 'windup' ? 'Vai atacar agora!' : e.state === 'chase' ? 'Vai avançar' : e.stun > 0 ? 'Paralisado' : 'Parado') : '???', stats: rv.stats ? `Dano ${t.dmg} · ${t.speed} m/s · poder ${ENEMY_LEVEL[e.kind]}` : '???' };
       }
     }
+    stepCasts(dt);
     shots.forEach((s) => {
       if (!s.alive) return;
       s.x += s.vx * dt; s.z += s.vz * dt; s.life -= dt;

@@ -287,7 +287,7 @@ export function Hud() {
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
   useEffect(() => {
     // acesso somente leitura para testes automatizados
-    (window as unknown as { lifeverse: unknown }).lifeverse = { player, input, combat, ui: useUi.getState, law, enemies, bs: () => bstate, props: () => propBodies.map((b) => b.translation()) };
+    (window as unknown as { lifeverse: unknown }).lifeverse = { powerKit, player, input, combat, ui: useUi.getState, law, enemies, bs: () => bstate, props: () => propBodies.map((b) => b.translation()) };
   }, []);
   if (!ready) return null;
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
