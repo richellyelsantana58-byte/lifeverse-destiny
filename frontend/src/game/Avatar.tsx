@@ -57,7 +57,8 @@ function assemble(sources: Gltfs, look: Appearance, armed?: string) {
   return { rig, made };
 }
 
-export function Avatar({ look, getAnim = () => 'Idle', armed }: { look: Appearance; getAnim?: () => string; armed?: string }) {
+import { VrmAvatar } from './VrmAvatar';
+function Classic({ look, getAnim = () => 'Idle', armed }: { look: Appearance; getAnim?: () => string; armed?: string }) {
   const knight = useModel('knight'), mage = useModel('mage'), rogue = useModel('rogue'), barbarian = useModel('barbarian');
   const { rig, made } = useMemo(() => assemble({ knight: knight.scene, mage: mage.scene, rogue: rogue.scene, barbarian: barbarian.scene }, look, armed),
     [knight, mage, rogue, barbarian, look, armed]);
@@ -77,4 +78,10 @@ export function Avatar({ look, getAnim = () => 'Idle', armed }: { look: Appearan
     mixer.update(Math.min(dt, 0.05));
   });
   return <primitive object={rig} scale={SIZE[look.size]} />;
+}
+
+/** Escolhe entre o personagem anime (VRM) e o estilizado montado por peças. */
+export function Avatar(props: { look: Appearance; getAnim?: () => string; armed?: string }) {
+  const a = props.look.avatar;
+  return a && a !== 'padrao' ? <VrmAvatar name={a} size={props.look.size} getAnim={props.getAnim} armed={props.armed} /> : <Classic {...props} />;
 }

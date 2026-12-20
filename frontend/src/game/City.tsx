@@ -35,6 +35,30 @@ function detailed(m: THREE.Material | THREE.Material[], kind: DetailKind): THREE
   return Array.isArray(m) ? m.map(one) : one(m);
 }
 
+/** Rua de terra batida com paralelepípedos, gerada por shader em coordenadas de mundo (sem faixas de asfalto). */
+const cobbleMat = (() => {
+  const m = new THREE.MeshStandardMaterial({ color: '#8d7b62', roughness: 0.95 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vCw;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vCw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`);
+    sh.fragmentShader = `varying vec3 vCw;
+      vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3))); return fract(sin(p) * 43758.5453); }
+      float h1(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+      ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 uv = vCw.xz * 0.9; vec2 g = floor(uv), f = fract(uv); float md = 8.0, md2 = 8.0; vec2 id = vec2(0.0);
+        for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){ vec2 o = vec2(float(i),float(j)); vec2 r = o + h2(g+o)*0.8 + 0.1 - f; float d = dot(r,r);
+          if (d < md){ md2 = md; md = d; id = g+o; } else if (d < md2) md2 = d; }
+        float edge = smoothstep(0.0, 0.11, sqrt(md2) - sqrt(md));
+        float tone = h1(id);
+        vec3 stone = mix(vec3(0.30,0.27,0.25), vec3(0.42,0.38,0.33), tone);
+        vec3 dirt = vec3(0.24,0.18,0.12) * (0.85 + 0.3 * h1(floor(vCw.xz*6.0)));
+        float worn = smoothstep(0.35, 0.75, h1(floor(vCw.xz*0.15)) * 0.6 + 0.4 * h1(floor(vCw.xz*0.5)));
+        vec3 c = mix(dirt, stone, edge);
+        diffuseColor.rgb = mix(c, dirt, worn * 0.45); }`);
+  };
+  return m;
+})();
+
 function Models({ list, shadow, kind }: { list: Placement[]; shadow: boolean; kind: DetailKind }) {
   const { scene } = useModel('city');
   const parts = useMemo(() => {
@@ -46,7 +70,7 @@ function Models({ list, shadow, kind }: { list: Placement[]; shadow: boolean; ki
       if (!node) throw new Error(`Modelo ausente: ${model}`);
       const meshes: THREE.Mesh[] = [];
       node.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-      return meshes.map((mesh) => ({ key: model + mesh.uuid, mesh, material: detailed(mesh.material, kind), matrices: ps.map((p) => place(p).multiply(mesh.matrixWorld)) }));
+      return meshes.map((mesh) => ({ key: model + mesh.uuid, mesh, material: kind === 'road' ? cobbleMat : detailed(mesh.material, kind), matrices: ps.map((p) => place(p).multiply(mesh.matrixWorld)) }));
     });
   }, [scene, list, kind]);
   return <>{parts.map((x) => <Instances key={x.key} geometry={x.mesh.geometry} material={x.material} matrices={x.matrices} shadow={shadow} />)}</>;

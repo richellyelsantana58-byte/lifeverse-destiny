@@ -6,8 +6,12 @@ const setLabels: Record<SetName, string> = { knight: 'Cavaleiro', mage: 'Mago', 
 export const COLORS = { original: '#ffffff', rubi: '#ff6b6b', oceano: '#6fa8ff', floresta: '#7ed68a', ouro: '#ffd35c', roxo: '#b98cff', rosa: '#ff9ad2', sombra: '#5a5f73' };
 export const HAIR_COLORS = { preto: '#1b1716', castanho: '#6b4226', loiro: '#e8c15a', ruivo: '#c2491d', prateado: '#d9dde6', azul: '#3a7bff', rosa: '#ff5fb0', verde: '#35c98a' };
 
+export const AVATARS = ['padrao', 'shino', 'shibu', 'fumiriya', 'darkness'] as const;
+export type AvatarName = (typeof AVATARS)[number];
+const AVATAR_BY_SET: Record<SetName, AvatarName> = { knight: 'fumiriya', mage: 'shino', rogue: 'shibu', barbarian: 'darkness' };
 const sets = SETS.map((s) => [s, setLabels[s]] as const);
 export const OPTIONS = {
+  avatar: ['Personagem', [['padrao', 'Estilizado (peças)'], ['shino', 'Shino (anime)'], ['shibu', 'Shibu (anime)'], ['fumiriya', 'Fumiriya (anime)'], ['darkness', 'Darkness (anime)']]],
   head: ['Rosto', sets],
   hair: ['Cabelo', [['natural', 'Do rosto'], ['espetado', 'Espetado'], ['longo', 'Longo'], ['rabo', 'Rabo de cavalo'], ['coque', 'Coque'], ['moicano', 'Moicano'], ['black', 'Black power'], ['franja', 'Franja anime'], ['heroi', 'Herói espetado']]],
   hairColor: ['Cor do cabelo', Object.keys(HAIR_COLORS).map((k) => [k, k] as const)],
@@ -26,7 +30,7 @@ export type Appearance = Record<keyof typeof OPTIONS, string>;
 export const SIZE: Record<string, number> = { baixo: 0.68, medio: 0.75, alto: 0.82 };
 
 export const defaultLook = (set: SetName = 'knight'): Appearance => ({
-  head: set, hair: 'natural', hairColor: 'castanho', hat: set === 'rogue' ? 'none' : set,
+  avatar: AVATAR_BY_SET[set], head: set, hair: 'natural', hairColor: 'castanho', hat: set === 'rogue' ? 'none' : set,
   body: set, arms: set, legs: set, outfit: 'none', cape: set, color: 'original', accessory: 'none', size: 'medio',
 });
 

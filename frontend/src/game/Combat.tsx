@@ -24,11 +24,11 @@ const GUARD_FIRST = enemies.length;
 for (let k = 0; k < GUARD_SLOTS; k++) enemies.push({ ...spawnEnemy(`g${k}`, k < 4 ? 'guarda' : 'inquisidor', 0, -9999), state: 'dead', respawn: 1e9 });
 const guardCd: number[] = Array(GUARD_SLOTS).fill(0);
 const knock: { vx: number; vz: number }[] = enemies.map(() => ({ vx: 0, vz: 0 }));
-const COUNCIL_LOOK = { ...defaultLook('knight'), color: 'original' };
+const COUNCIL_LOOK = { ...defaultLook('barbarian'), avatar: 'darkness' };
 const buildDmg = (mult: number) => BASE_DAMAGE * mult * combat.formMult * combat.atk * (combat.aura ? auraDamage(artLevels().aura) : 1) * (1 + 0.08 * (combat.level - 1)) * 1.2;
 interface Shot { x: number; y: number; z: number; vx: number; vz: number; life: number; dmg: number; crit: boolean; color: string; radius: number; alive: boolean }
 const shots: Shot[] = [];
-const SKELETON = { ...defaultLook('rogue'), hat: 'none', hair: 'natural', color: 'sombra', outfit: 'none', cape: 'none' };
+const SKELETON = { ...defaultLook('rogue'), avatar: 'padrao', hat: 'none', hair: 'natural', color: 'sombra', outfit: 'none', cape: 'none' };
 
 const fwd = () => ({ x: Math.sin(player.heading), z: Math.cos(player.heading) });
 function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) {
