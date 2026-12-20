@@ -82,7 +82,7 @@ function Rigged({ vrm, size, getAnim, armed }: { vrm: VRM; size: string; getAnim
   const current = useRef<{ name: string; action: THREE.AnimationAction } | null>(null);
   useEffect(() => {
     const wpn = armed ? weapon(armed) : null; const hand = vrm.humanoid.getNormalizedBoneNode('rightHand');
-    if (wpn && hand) { wpn.position.set(0, 0.08, 0.02); wpn.rotation.set(Math.PI / 2, 0, 0); wpn.scale.setScalar(1.1); hand.add(wpn); }
+    if (wpn && hand) { wpn.position.set(-0.04, 0.0, 0.03); wpn.rotation.set(0, 0, -Math.PI / 2); wpn.scale.setScalar(0.7); hand.add(wpn); }
     return () => { wpn?.removeFromParent(); };
   }, [vrm, armed]);
   useEffect(() => () => { mixer.stopAllAction(); current.current = null; }, [mixer]);
