@@ -5,8 +5,9 @@ import mage from '../assets/mage.glb?url';
 import rogue from '../assets/rogue.glb?url';
 import barbarian from '../assets/barbarian.glb?url';
 import city from '../assets/city.glb?url';
+import village from '../assets/village.glb?url';
 
-const urls = { knight, mage, rogue, barbarian, city };
+const urls = { knight, mage, rogue, barbarian, city, village };
 export type ModelName = keyof typeof urls;
 
 async function load(url: string) {

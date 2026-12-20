@@ -1,0 +1,4 @@
+Modelos VRM de exemplo do VRoid Studio publicados pela pixiv/VRoid Project sob CC0 1.0
+(Darkness Shibu / AvatarSample_D, Sendagaya Shibu, Sendagaya Shino, Sakurada Fumiriya).
+Fonte das cópias: https://github.com/madjin/vrm-samples
+Condições oficiais: https://vroid.pixiv.help/hc/en-us/articles/4402614652569

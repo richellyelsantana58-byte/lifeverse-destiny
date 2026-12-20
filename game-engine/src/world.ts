@@ -9,7 +9,7 @@ export const ROADS = [-3, 0, 3];
 export interface Placement { model: string; x: number; z: number; rot: number; scale: number; y?: number; sy?: number }
 export interface Box { x: number; y: number; z: number; hx: number; hy: number; hz: number }
 
-const HEIGHT: Record<string, number> = { A: 1.65, B: 1.65, C: 2.98, D: 2.97, E: 2.35, F: 2.35, G: 2.98, H: 3.05 };
+import { DESIGNS, houseHeight } from './houses';
 const isRoad = (i: number) => ROADS.includes(i);
 export const isPlaza = (i: number, j: number) => i >= 1 && i <= 2 && j >= 1 && j <= 2;
 
@@ -23,13 +23,13 @@ for (let i = -HALF; i <= HALF; i++) {
     else if (!isPlaza(i, j) && Math.abs(j) < 5) {
       const letter = 'ABCDEFGH'[Math.abs(i * 7 + j * 3) % 8];
       const rot = isRoad(i - 1) ? -Math.PI / 2 : isRoad(i + 1) ? Math.PI / 2 : j > 0 ? Math.PI : 0;
-      buildings.push({ model: `building_${letter}`, x, z, rot, scale: 4 });
+      buildings.push({ model: `building_${letter}`, x, z, rot, scale: 1 });
     }
   }
 }
 export const buildingBoxes: Box[] = buildings.map((b) => {
-  const h = HEIGHT[b.model.slice(-1)] * b.scale;
-  return { x: b.x, y: h / 2, z: b.z, hx: b.scale, hy: h / 2, hz: b.scale };
+  const d = DESIGNS[b.model.slice(-1)], h = houseHeight(d), swap = Math.abs(Math.sin(b.rot)) > 0.5;
+  return { x: b.x, y: h / 2, z: b.z, hx: (swap ? d.d : d.w) / 2, hy: h / 2, hz: (swap ? d.w : d.d) / 2 };
 });
 
 export const PLAZA = { x: 15, z: 15 };

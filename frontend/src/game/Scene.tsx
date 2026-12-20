@@ -14,6 +14,7 @@ import { useUi } from '../store';
 import { Grass } from './Grass';
 import { PhysProps } from './PhysProps';
 import { NetLoop, Remotes } from './Remotes';
+import { Landmarks } from './Landmarks';
 import { Post } from './Post';
 import { wind } from './shaders';
 import { detail } from './detail';
@@ -30,6 +31,7 @@ export function Scene() {
       <Sky />
       <Atmosphere />
       <City low={low} />
+      <Landmarks />
       <Archipelago low={low} />
       {/* Player antes de Interactions: o gesto de interagir é lido antes de o evento ser consumido */}
       <Player />

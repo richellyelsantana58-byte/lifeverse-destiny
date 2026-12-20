@@ -8,6 +8,7 @@ import { detailify, type DetailKind } from './detail';
 import { GROUND_SURFACES, makeSurface } from './textures';
 import { useQ } from '../store';
 import { useFrame } from '@react-three/fiber';
+import { buildHouse, DESIGNS } from '@engine/houses';
 import { bstate, stepBuildings, useWorld } from './destruction';
 
 /** Uma InstancedMesh por malha de cada modelo: poucas draw calls mesmo com muitas peças. */
@@ -61,40 +62,53 @@ const crownStill = new THREE.MeshLambertMaterial({ color: '#2f7d4a' });
 const treeMatrices = (y: number) => trees.map((t) => new THREE.Matrix4().compose(
   new THREE.Vector3(t.x, y * t.s, t.z), new THREE.Quaternion(), new THREE.Vector3(t.s, t.s, t.s)));
 
-/** Construções destrutíveis: cada instância é recalculada só quando muda (abalo, rachadura, desabamento). */
-function Destructibles({ shadow }: { shadow: boolean }) {
-  const { scene } = useModel('city');
-  const refs = useRef<(THREE.InstancedMesh | null)[]>([]);
-  const parts = useMemo(() => {
+/** Vila: casas montadas com peças do MegaKit; cada peça de cada casa é uma instância (poucas draw calls). */
+interface Slot { mesh: THREE.InstancedMesh; index: number; local: THREE.Matrix4 }
+function Village({ shadow }: { shadow: boolean }) {
+  const { scene } = useModel('village');
+  const root = useRef<THREE.Group>(null);
+  const built = useMemo(() => {
     scene.updateMatrixWorld(true);
-    const groups = new Map<string, number[]>();
-    buildings.forEach((p, i) => groups.set(p.model, [...(groups.get(p.model) ?? []), i]));
-    return [...groups].flatMap(([model, idx]) => {
-      const node = scene.getObjectByName(model)!; const meshes: THREE.Mesh[] = [];
-      node.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-      return meshes.map((mesh) => ({ key: model + mesh.uuid, mesh, idx, material: detailed(mesh.material, 'wall') }));
+    // instâncias por (peça, malha)
+    const want = new Map<string, { bi: number; local: THREE.Matrix4 }[]>();
+    buildings.forEach((p, bi) => {
+      for (const pc of buildHouse(DESIGNS[p.model.slice(-1)])) {
+        const key = pc.name; if (!want.has(key)) want.set(key, []);
+        want.get(key)!.push({ bi, local: new THREE.Matrix4().compose(new THREE.Vector3(pc.x, pc.y, pc.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), pc.rot), new THREE.Vector3(1, 1, 1)) });
+      }
     });
-  }, [scene]);
-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), up: new THREE.Vector3(0, 1, 0) }), []);
+    const meshes: THREE.InstancedMesh[] = [], byBuilding: Slot[][] = buildings.map(() => []);
+    for (const [name, list] of want) {
+      const node = scene.getObjectByName(name); if (!node) { console.warn('peça ausente', name); continue; }
+      node.traverse((o) => {
+        const m = o as THREE.Mesh; if (!m.isMesh) return;
+        const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+        im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false;
+        const rel = m.matrixWorld.clone();
+        list.forEach((it, i) => { byBuilding[it.bi].push({ mesh: im, index: i, local: it.local.clone().multiply(rel) }); });
+        meshes.push(im);
+      });
+    }
+    return { meshes, byBuilding };
+  }, [scene, shadow]);
+  const tmp = useMemo(() => ({ b: new THREE.Matrix4(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), qt: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), up: new THREE.Vector3(0, 1, 0), c: new THREE.Color() }), []);
   useFrame(({ clock }, dt) => {
     stepBuildings(Math.min(dt, 0.05));
-    const T = tmp; let any = false;
-    parts.forEach((pt, k) => {
-      const im = refs.current[k]; if (!im) return;
-      pt.idx.forEach((bi, n) => {
-        const st = bstate[bi]; if (!st.dirty) return; any = true;
-        const p = buildings[bi], h = 3 * p.scale, wob = st.shake * Math.sin(clock.elapsedTime * 60) * 0.02;
-        const t = st.t, sink = t * t * h * 0.95, tiltAng = t * st.tilt * 1.4 + wob;
-        T.q.setFromAxisAngle(T.up, p.rot).multiply(new THREE.Quaternion().setFromEuler(T.e.set(tiltAng, 0, -tiltAng * 0.6 + wob)));
-        T.p.set(p.x, (p.y ?? 0) - sink, p.z); T.s.set(p.scale, (p.sy ?? p.scale) * (t >= 0.999 ? 0.0001 : 1 - t * 0.25), p.scale);
-        T.m.compose(T.p, T.q, T.s).multiply(pt.mesh.matrixWorld); im.setMatrixAt(n, T.m);
-        const dmg = 1 - st.hp / st.max, c = 1 - dmg * 0.55; im.setColorAt(n, T.c.setRGB(c, c * 0.96, c * 0.92));
-      });
-      if (any) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    const T = tmp, touched = new Set<THREE.InstancedMesh>();
+    bstate.forEach((st, bi) => {
+      if (!st.dirty) return;
+      const p = buildings[bi], box = buildingBoxes[bi], h = box.hy * 2, wob = st.shake * Math.sin(clock.elapsedTime * 60) * 0.02, t = st.t;
+      const sink = t * t * h * 0.95, tilt = t * st.tilt * 1.4 + wob;
+      T.q.setFromAxisAngle(T.up, p.rot).multiply(T.qt.setFromEuler(T.e.set(tilt, 0, -tilt * 0.6 + wob)));
+      T.s.set(1, t >= 0.999 ? 0.0001 : 1 - t * 0.25, 1); T.p.set(p.x, -sink, p.z);
+      T.b.compose(T.p, T.q, T.s);
+      const dmg = 1 - st.hp / st.max, c = 1 - dmg * 0.55; T.c.setRGB(c, c * 0.96, c * 0.92);
+      for (const sl of built.byBuilding[bi]) { T.m.multiplyMatrices(T.b, sl.local); sl.mesh.setMatrixAt(sl.index, T.m); sl.mesh.setColorAt(sl.index, T.c); touched.add(sl.mesh); }
     });
+    for (const im of touched) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     bstate.forEach((s) => { s.dirty = false; });
   });
-  return <>{parts.map((pt, k) => <instancedMesh key={pt.key} ref={(r) => { refs.current[k] = r; }} args={[pt.mesh.geometry, pt.material, pt.idx.length]} castShadow={shadow} receiveShadow frustumCulled={false} />)}</>;
+  return <group ref={root}>{built.meshes.map((m) => <primitive key={m.uuid} object={m} />)}</group>;
 }
 
 const Cuboids = ({ boxes }: { boxes: Box[] }) => <>{boxes.map((b, i) => <CuboidCollider key={i} args={[b.hx, b.hy, b.hz]} position={[b.x, b.y, b.z]} />)}</>;
@@ -143,7 +157,7 @@ export function City({ low }: { low: boolean }) {
         <mesh key={k} position={[10, 0.15 * (k + 1), 7.6 - k * 0.8]} castShadow receiveShadow><boxGeometry args={[4, 0.3 * (k + 1), 0.8]} /><meshLambertMaterial color="#a89a86" /></mesh>
       ))}
       <Models list={roads} shadow={false} kind="road" />
-      <Destructibles shadow={!low} />
+      <Village shadow={!low} />
       <Models list={props} shadow={!low} kind="prop" />
       <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
       <Instances geometry={crownGeo} material={q.windSway ? crownMat : crownStill} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
