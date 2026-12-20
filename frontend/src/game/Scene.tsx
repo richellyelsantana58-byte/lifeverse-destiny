@@ -14,6 +14,7 @@ import { useUi } from '../store';
 import { Grass } from './Grass';
 import { PhysProps } from './PhysProps';
 import { NetLoop, Remotes } from './Remotes';
+import { Boats } from './Boats';
 import { Landmarks } from './Landmarks';
 import { Post } from './Post';
 import { wind } from './shaders';
@@ -37,6 +38,7 @@ export function Scene() {
       <Player />
       <Npcs />
       <Interactions />
+      <Boats low={low} />
       <NetLoop />
       <Remotes />
       <Combat />

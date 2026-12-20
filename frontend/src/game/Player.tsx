@@ -10,6 +10,7 @@ import { defaultLook } from '@engine/appearance';
 import { input, player, useUi, combat } from '../store';
 import { CLASS_KIT, DODGE } from '@engine/combat';
 import { fx } from './fx';
+import { boats, sailing } from './boats';
 
 const HALF = 0.5, RADIUS = 0.38;
 
@@ -44,6 +45,11 @@ export function Player() {
     const dt = world.timestep;
     if (combat.respawn) { combat.respawn = false; vy.current = 0; b.setNextKinematicTranslation({ x: SPAWN[0], y: SPAWN[1], z: SPAWN[2] }); return; }
     if (input.teleport && import.meta.env.MODE !== 'production') { const [tx, tz] = input.teleport; input.teleport = null; vy.current = 0; b.setNextKinematicTranslation({ x: tx, y: 1.2, z: tz }); return; }
+    if (player.warp && sailing.boat < 0) { const [wx, wz] = player.warp; player.warp = null; vy.current = 0; b.setNextKinematicTranslation({ x: wx, y: 1.2, z: wz }); return; }
+    if (sailing.boat >= 0) { // a bordo: o corpo acompanha o convés e o leme é o joystick
+      const bt = boats[sailing.boat]; vy.current = 0; player.grounded = true; player.heading = bt.heading; player.anim = 'Idle';
+      b.setNextKinematicTranslation({ x: bt.x - Math.sin(bt.heading) * 0.2, y: -0.05, z: bt.z - Math.cos(bt.heading) * 0.2 }); return;
+    }
     if (combat.dead) { input.x = 0; input.y = 0; input.jump = false; }
     const running = useUi.getState().running;
     const dodging = combat.dodgeT > 0;

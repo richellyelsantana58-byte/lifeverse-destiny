@@ -6,6 +6,7 @@ import { coins, npcs } from '@engine/world';
 import { GREET_RADIUS } from '@engine/npc';
 import { input, player, useUi } from '../store';
 import { npcStates } from './Npcs';
+import { nearestBoat, sailing, toggleBoat } from './boats';
 
 function Coins() {
   const collected = useUi((s) => s.collected);
@@ -31,12 +32,14 @@ export function Interactions() {
     const near = (x: number, z: number, r: number) => Math.hypot(player.x - x, player.z - z) < r;
     const coin = coins.findIndex(([x, z], i) => !ui.collected.includes(i) && near(x, z, 1.8));
     const npc = npcStates.findIndex((s) => near(s.x, s.z, GREET_RADIUS));
-    const prompt = coin >= 0 ? 'Pegar moeda' : npc >= 0 ? `Conversar com ${npcs[npc].name}` : null;
+    const boat = nearestBoat();
+    const prompt = sailing.boat >= 0 ? 'Desembarcar' : coin >= 0 ? 'Pegar moeda' : npc >= 0 ? `Conversar com ${npcs[npc].name}` : boat >= 0 ? 'Embarcar no barco' : null;
     if (prompt !== ui.prompt) ui.set({ prompt });
     if (ui.dialog && npc < 0) ui.set({ dialog: null });
     if (!input.interact) return;
     input.interact = false;
-    if (coin >= 0) ui.collect(coin);
+    if (sailing.boat >= 0 || (boat >= 0 && coin < 0 && npc < 0)) { const msg = toggleBoat(); if (msg) ui.set({ dialog: { name: 'Barco', text: msg } }); }
+    else if (coin >= 0) ui.collect(coin);
     else if (npc >= 0) {
       const d = npcs[npc];
       ui.set({ dialog: { name: `${d.name} · ${d.role}`, text: d.lines[line.current[npc]++ % d.lines.length] } });
