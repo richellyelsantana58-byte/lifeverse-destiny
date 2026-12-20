@@ -29,8 +29,8 @@ export const MAX_ENERGY = 100, ENERGY_REGEN = 8;
 export const levelScale = (level: number) => 1 + 0.08 * (level - 1);
 
 /** Dano com variação de 10% e crítico de 12% (x1,8). `rnd` é injetável para testes. */
-export function rollDamage(base: number, mult: number, level: number, rnd: () => number = Math.random) {
-  const crit = rnd() < 0.12;
+export function rollDamage(base: number, mult: number, level: number, rnd: () => number = Math.random, critChance = 0.12) {
+  const crit = rnd() < critChance;
   return { amount: Math.max(1, Math.round(base * mult * levelScale(level) * (0.9 + rnd() * 0.2) * (crit ? 1.8 : 1))), crit };
 }
 export const BASE_DAMAGE = 18;

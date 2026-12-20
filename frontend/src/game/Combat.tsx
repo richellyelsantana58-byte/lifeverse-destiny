@@ -12,7 +12,7 @@ import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
 import { hitCircle } from './destruction';
 import { GUARD_SLOTS, LEVEL_NAMES, addHeat, decayHeat, heatForKill, heatLevel, isCouncil, wanted } from '@engine/law';
-import { artFx, combat, law, input, observeInfo, player, powerKit, useUi } from '../store';
+import { currentEffects, currentStats, artFx, combat, law, input, observeInfo, player, powerKit, useUi } from '../store';
 import { artLevels, trainArt } from './arts';
 import { ARTS, auraArmor, auraDamage, auraEnergyPerSec, enemyDps, forecast, foresightSlow, isExposed, observeEnergyPerSec, observeRange, observeReveals, playerDps, sovereignAffects, sovereignRadius, sovereignStun, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, VERDICT_COLOR, VERDICT_TEXT, weakPointMult } from '@engine/haki';
 import { supabase, type Character } from '../account/supabase';
@@ -33,7 +33,7 @@ const SKELETON = { ...defaultLook('rogue'), avatar: 'padrao', hat: 'none', hair:
 const fwd = () => ({ x: Math.sin(player.heading), z: Math.cos(player.heading) });
 function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) {
   const lv = artLevels(), weak = combat.observe && lv.percepcao > 0 && isExposed(e);
-  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult * combat.atk * (combat.aura ? auraDamage(lv.aura) : 1) * (weak ? weakPointMult(lv.percepcao) : 1), combat.level);
+  const { amount, crit } = rollDamage(BASE_DAMAGE, mult * combat.formMult * combat.atk * (combat.aura ? auraDamage(lv.aura) : 1) * (weak ? weakPointMult(lv.percepcao) : 1), combat.level, Math.random, combat.crit);
   if (weak) { addFloat(e.x, 3.2, e.z, 'PONTO FRACO!', '#ff5a7a', true); impact(e.x, 1.6, e.z, '#ff5a7a', 1.3); trainArt('percepcao'); }
   if (combat.aura) trainArt('aura');
   const r = damageEnemy(e, amount);
@@ -110,6 +110,7 @@ function use(a: Ability) {
   const reach = a.kind === 'nova' || a.kind === 'heal' ? 0 : Math.min(a.range + 3, 16);
   let best = -1, bd = reach;
   enemies.forEach((e, i) => { const d = Math.hypot(e.x - player.x, e.z - player.z); if (e.state !== 'dead' && d < bd) { bd = d; best = i; } });
+  if (combat.lock >= 0 && enemies[combat.lock]?.state !== 'dead') best = combat.lock;
   if (best >= 0) player.heading = Math.atan2(enemies[best].x - player.x, enemies[best].z - player.z);
   const f = fwd(), cx = player.x, cz = player.z;
   player.action = a.anim; player.actionT = 0.55;
@@ -155,7 +156,7 @@ function golemMesh() {
 }
 
 function EnemyView({ index }: { index: number }) {
-  const group = useRef<THREE.Group>(null), bar = useRef<THREE.Mesh>(null), bars = useRef<THREE.Group>(null);
+  const lockRing = useRef<THREE.Mesh>(null), group = useRef<THREE.Group>(null), bar = useRef<THREE.Mesh>(null), bars = useRef<THREE.Group>(null);
   const [near, setNear] = useState(false);
   const cam = useThree((s) => s.camera);
   const kind = enemies[index].kind;
@@ -165,6 +166,7 @@ function EnemyView({ index }: { index: number }) {
     const d = Math.hypot(player.x - e.x, player.z - e.z);
     if ((d < 90) !== near) setNear(d < 90);
     g.visible = e.state !== 'dead';
+    if (lockRing.current) { const on = combat.lock === index && e.state !== 'dead'; lockRing.current.visible = on; if (on) { lockRing.current.rotation.z = clock.elapsedTime * 2.2; lockRing.current.scale.setScalar(1 + Math.sin(clock.elapsedTime * 6) * 0.06); } }
     g.position.set(e.x, 0, e.z); g.rotation.y = e.heading;
     const wind = e.state === 'windup' ? 1 + Math.sin(clock.elapsedTime * 40) * 0.06 + 0.15 : 1;
     const pop = 1 + e.flash * 2.5;
@@ -175,6 +177,7 @@ function EnemyView({ index }: { index: number }) {
   const h = kind === 'golem' ? 4 : kind === 'inquisidor' ? 3.2 : kind === 'esqueleto' || kind === 'guarda' ? 2.6 : 1.8;
   return (
     <group ref={group}>
+      <mesh ref={lockRing} rotation-x={-Math.PI / 2} position-y={0.1} visible={false} renderOrder={10}><ringGeometry args={[ENEMY_TYPES[kind].radius + 0.45, ENEMY_TYPES[kind].radius + 0.75, 3]} /><meshBasicMaterial color="#ff3b4a" transparent opacity={0.95} depthTest={false} /></mesh>
       {kind === 'slime' && slimeMesh()}
       {kind === 'golem' && golemMesh()}
       {kind === 'esqueleto' && near && <group scale={1.1}><Avatar look={SKELETON} armed="espada" getAnim={() => (enemies[index].state === 'chase' || enemies[index].state === 'return' ? 'Running_A' : enemies[index].state === 'windup' ? '1H_Melee_Attack_Chop' : 'Idle')} /></group>}
@@ -197,20 +200,33 @@ export function Combat() {
   const orbMat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), []);
   const character = useUi((s) => s.character), demoClass = useUi((s) => s.demoClass);
   const power = useUi((s) => s.power), equipment = useUi((s) => s.wallet?.equipment ?? s.character?.equipment);
-  useEffect(() => { const g = gearStats(equipment); combat.atk = g.atk; combat.def = g.def; }, [equipment]);
+  const statKey = JSON.stringify(useUi((s) => (s.character ? s.character.stats : s.demoStats)) ?? {});
+  useEffect(() => { const g = gearStats(equipment), e = currentEffects(); combat.atk = g.atk * e.atk; combat.def = g.def + e.armor; combat.energyMax = e.energyMax; combat.energyRegen = e.energyRegen; combat.regen = e.regen; combat.speed = e.speed; combat.dodgeMult = e.dodgeCd; combat.crit = e.crit;
+    const ratio = combat.maxHp > 0 ? combat.hp / combat.maxHp : 1; combat.maxHp = maxHp(combat.cls, combat.level) + e.hp; combat.hp = Math.min(combat.maxHp, Math.max(1, combat.hp > 0 ? Math.round(combat.maxHp * ratio) : 0)); }, [equipment, statKey]);
   useEffect(() => {
     const l = power?.power ? loadout(power.abilities ?? [], power.mastery ?? 1) : { skill: null, ultimate: null, transformation: null };
     powerKit.skill = l.skill; powerKit.ultimate = l.ultimate; powerKit.transformation = l.transformation;
   }, [power]);
   const cls = character?.char_class ?? demoClass, level = character?.level ?? 1;
-  useEffect(() => { Object.assign(combat, { cls, level, maxHp: maxHp(cls, level) }); combat.hp = combat.maxHp; combat.energy = MAX_ENERGY; combat.dead = false; }, [cls, level]);
+  useEffect(() => { Object.assign(combat, { cls, level, maxHp: maxHp(cls, level) + currentEffects().hp }); combat.hp = combat.maxHp; combat.energy = combat.energyMax; combat.dead = false; }, [cls, level]);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), kit = CLASS_KIT[combat.cls];
     for (const k of ['atkCd', 'skillCd', 'ultCd', 'formCd', 'formT', 'dodgeCd', 'dodgeT', 'invuln', 'hurt', 'slowT', 'foresightCd', 'sovCd'] as const) combat[k] = Math.max(0, combat[k] - dt);
     if (combat.formT <= 0) combat.formMult = 1;
     player.actionT = Math.max(0, player.actionT - dt);
-    combat.energy = Math.min(MAX_ENERGY, combat.energy + ENERGY_REGEN * dt);
+    // ---- trava de mira ----
+    const lockOk = (i: number) => i >= 0 && !!enemies[i] && enemies[i].state !== 'dead' && Math.hypot(enemies[i].x - player.x, enemies[i].z - player.z) < 40;
+    if (!lockOk(combat.lock)) combat.lock = -1;
+    if (input.lock || input.cycle) {
+      const order = enemies.map((e, i) => ({ i, d: Math.hypot(e.x - player.x, e.z - player.z) })).filter((o) => lockOk(o.i) && o.d < 32).sort((a, b) => a.d - b.d);
+      if (input.lock && combat.lock >= 0) combat.lock = -1;
+      else if (order.length) { const at = order.findIndex((o) => o.i === combat.lock); combat.lock = order[(at + 1) % order.length].i; }
+      else if (input.lock) addFloat(player.x, 2.6, player.z, 'Nenhum alvo por perto', '#8fb0ff');
+      input.lock = input.cycle = false;
+    }
+    combat.energy = Math.min(combat.energyMax, combat.energy + combat.energyRegen * dt);
+    if (!combat.dead && combat.regen > 0) combat.hp = Math.min(combat.maxHp, combat.hp + combat.maxHp * combat.regen * dt);
 
     if (combat.dead) {
       combat.deadT -= dt; input.attack = input.skill = input.dodge = false;
@@ -229,7 +245,7 @@ export function Combat() {
         emit(player.x, 0.3, player.z, 60, { color: tr.color, speed: 3, life: 1, gravity: -2, up: 3, spread: 0.3 }); addFloat(player.x, 3, player.z, tr.name, tr.color, true);
       }
       if (input.dodge && combat.dodgeCd <= 0) {
-        combat.dodgeCd = DODGE.cooldown; combat.dodgeT = DODGE.time; combat.invuln = DODGE.invuln;
+        combat.dodgeCd = DODGE.cooldown * combat.dodgeMult; combat.dodgeT = DODGE.time; combat.invuln = DODGE.invuln;
         emit(player.x, 0.3, player.z, 14, { color: '#cfe4ff', speed: 2, life: 0.4, gravity: 0 });
       }
       const lv = artLevels();

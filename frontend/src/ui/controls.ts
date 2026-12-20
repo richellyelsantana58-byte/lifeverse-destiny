@@ -16,6 +16,19 @@ export function bindControls() {
     if (e.code === 'KeyJ' && !e.repeat) input.attack = true;
     if (e.code === 'KeyK' && !e.repeat) input.skill = true;
     if (e.code === 'KeyL' && !e.repeat) input.dodge = true;
+    if (!e.repeat) {
+      if (e.code === 'KeyQ') input.lock = true;
+      else if (e.code === 'Tab') { e.preventDefault(); input.cycle = true; }
+      else if (e.code === 'KeyU') input.ultimate = true;
+      else if (e.code === 'KeyR') input.transform = true;
+      else if (e.code === 'KeyF') input.observe = true;
+      else if (e.code === 'KeyG') input.aura = true;
+      else if (e.code === 'KeyH') input.sovereign = true;
+      else if (e.code === 'KeyP') useUi.getState().set({ panel: useUi.getState().panel === 'stats' ? null : 'stats' });
+      else if (e.code === 'KeyI') useUi.getState().set({ panel: useUi.getState().panel === 'inventory' ? null : 'inventory' });
+      else if (e.code === 'KeyM') useUi.getState().set({ panel: useUi.getState().panel === 'map' ? null : 'map' });
+      else if (e.code === 'Escape') useUi.getState().set({ panel: null });
+    }
     if (e.code.startsWith('Shift')) useUi.getState().set({ running: true });
     keys.add(e.code); axis();
   };

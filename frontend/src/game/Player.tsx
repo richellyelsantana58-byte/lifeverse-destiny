@@ -10,6 +10,7 @@ import { defaultLook } from '@engine/appearance';
 import { input, player, useUi, combat } from '../store';
 import { CLASS_KIT, DODGE } from '@engine/combat';
 import { fx } from './fx';
+import { enemies } from './Combat';
 import { boats, sailing } from './boats';
 
 const HALF = 0.5, RADIUS = 0.38;
@@ -25,6 +26,7 @@ export function Player() {
   const vy = useRef(0);
   const safe = useRef({ x: SPAWN[0], y: SPAWN[1], z: SPAWN[2] });
   const gesture = useRef(0);
+  const vel = useRef({ x: 0, z: 0 });
   const controller = useRef<ReturnType<ReturnType<typeof useRapier>['world']['createCharacterController']> | null>(null);
   const { world, rapier } = useRapier();
   const camera = useThree((s) => s.camera);
@@ -53,13 +55,26 @@ export function Player() {
     if (combat.dead) { input.x = 0; input.y = 0; input.jump = false; }
     const running = useUi.getState().running;
     const dodging = combat.dodgeT > 0;
-    const dir = dodging ? { x: Math.sin(player.heading), z: Math.cos(player.heading) } : cameraRelative(input.x, input.y, input.yaw);
-    const amount = dodging ? 1 : Math.min(1, Math.hypot(input.x, input.y));
-    const speed = dodging ? DODGE.speed : (running ? RUN_SPEED : WALK_SPEED) * (player.actionT > 0.25 ? 0.55 : 1);
+    const locked = combat.lock >= 0 ? enemies[combat.lock] : null;
+    const toLock = locked ? Math.atan2(locked.x - player.x, locked.z - player.z) : 0;
+    const wantDir = cameraRelative(input.x, input.y, input.yaw);
+    // esquiva: rola na direção do movimento (ou para trás se travado e parado)
+    if (dodging && !player.dodgeSet) { player.dodgeSet = true; player.dodgeDir = Math.hypot(input.x, input.y) > 0.1 ? Math.atan2(wantDir.x, wantDir.z) : (locked ? toLock + Math.PI : player.heading); }
+    if (!dodging) player.dodgeSet = false;
+    const amountIn = Math.min(1, Math.hypot(input.x, input.y));
+    const dir = dodging ? { x: Math.sin(player.dodgeDir), z: Math.cos(player.dodgeDir) } : wantDir;
+    const amount = dodging ? 1 : amountIn;
+    const atkSlow = player.actionT > 0.25 ? 0.5 : 1;
+    const speed = (dodging ? DODGE.speed : (running ? RUN_SPEED : WALK_SPEED) * atkSlow) * combat.speed * (locked && !running ? 0.9 : 1);
+    // aceleração suave: o corpo ganha e perde velocidade em vez de começar/parar de uma vez
+    const k = 1 - Math.exp(-dt * (dodging ? 40 : amount > 0.05 ? 11 : 14));
+    vel.current.x += (dir.x * speed * amount - vel.current.x) * k; vel.current.z += (dir.z * speed * amount - vel.current.z) * k;
+    // avanço curto ao golpear: dá peso ao ataque corpo a corpo
+    if (player.actionT > 0.4 && player.action.includes('Melee') && !dodging) { vel.current.x += Math.sin(player.heading) * 6 * dt * 10; vel.current.z += Math.cos(player.heading) * 6 * dt * 10; }
     if (input.jump && player.grounded) vy.current = JUMP_SPEED;
     input.jump = false;
     vy.current = Math.max(-25, vy.current + GRAVITY * dt);
-    c.computeColliderMovement(col, { x: dir.x * speed * dt, y: vy.current * dt, z: dir.z * speed * dt }, rapier.QueryFilterFlags.EXCLUDE_SENSORS);
+    c.computeColliderMovement(col, { x: vel.current.x * dt, y: vy.current * dt, z: vel.current.z * dt }, rapier.QueryFilterFlags.EXCLUDE_SENSORS);
     const move = c.computedMovement();
     player.grounded = c.computedGrounded();
     if (player.grounded && vy.current < 0) vy.current = 0;
@@ -70,10 +85,15 @@ export function Player() {
     if (next.y < -3) { Object.assign(next, safe.current); vy.current = 0; }
     b.setNextKinematicTranslation(next);
 
-    if (amount > 0.05 && !dodging && !combat.dead) player.heading = turnToward(player.heading, Math.atan2(dir.x, dir.z), dt * 12);
+    const moving = Math.hypot(vel.current.x, vel.current.z) > 0.6;
+    if (!combat.dead) {
+      if (locked && !dodging) player.heading = turnToward(player.heading, toLock, dt * 14);   // travado: sempre encara o alvo
+      else if (dodging) player.heading = turnToward(player.heading, player.dodgeDir, dt * 20);
+      else if (amount > 0.05) player.heading = turnToward(player.heading, Math.atan2(dir.x, dir.z), dt * 12);
+    }
     gesture.current = Math.max(0, gesture.current - dt);
     player.anim = !player.grounded && Math.abs(vy.current) > 1 ? 'Jump_Idle'
-      : amount > 0.05 ? (running ? 'Running_A' : 'Walking_A')
+      : moving ? (running || Math.hypot(vel.current.x, vel.current.z) > WALK_SPEED * 1.4 ? 'Running_A' : 'Walking_A')
       : gesture.current > 0 ? 'Interact' : 'Idle';
     if (dodging) player.anim = 'Dodge_Forward'; else if (player.actionT > 0) player.anim = player.action;
   });
@@ -85,6 +105,7 @@ export function Player() {
     const p = b.translation();
     Object.assign(player, { x: p.x, y: p.y, z: p.z });
     visual.current.rotation.y = player.heading;
+    if (combat.lock >= 0) { const e = enemies[combat.lock]; if (e) { const want = Math.atan2(e.x - p.x, e.z - p.z); let d = want - input.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); input.yaw += d * 0.09; input.pitch += (0.28 - input.pitch) * 0.05; } }
     if (input.interact) { gesture.current = 0.9; }
 
     // Câmera em terceira pessoa: órbita + raio contra obstáculos para não atravessar paredes.

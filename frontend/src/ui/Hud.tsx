@@ -19,6 +19,8 @@ import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
 import { input, player, useUi, combat, powerKit, type Panel } from '../store';
+import { StatsPanel } from './Stats';
+import { pointsLeft } from '@engine/stats';
 import { CLASS_KIT } from '@engine/combat';
 import { CLASSES, type ClassId } from '@engine/classes';
 import { npcStates } from '../game/Npcs';
@@ -26,6 +28,20 @@ import { bindControls } from './controls';
 import { setAmbience } from './audio';
 import { AccountMenu } from '../account/AccountMenu';
 
+const KEYS: [string, string][] = [['W A S D', 'Mover'], ['Shift', 'Correr'], ['Espaço', 'Pular'], ['J', 'Atacar'], ['K', 'Habilidade'], ['U', 'Suprema'], ['R', 'Transformar'], ['L', 'Esquivar'], ['Q', 'Travar mira'], ['Tab', 'Trocar alvo'], ['E', 'Interagir'], ['F', 'Percepção'], ['G', 'Aura'], ['H', 'Soberania'], ['P', 'Atributos'], ['I', 'Inventário'], ['M', 'Mapa'], ['Enter', 'Chat'], ['Mouse', 'Girar câmera · roda: zoom']];
+function KeyHints() {
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="keys" data-open={open}>
+      <button onClick={() => setOpen(!open)}>{open ? 'Ocultar teclas' : 'Teclas'}</button>
+      {open && <ul>{KEYS.map(([k, a]) => <li key={k}><kbd>{k}</kbd><span>{a}</span></li>)}</ul>}
+    </div>
+  );
+}
+function LockBtn() {
+  useCombatTick();
+  return <button className={`lockbtn ${combat.lock >= 0 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.lock = true; }} onDoubleClick={() => { input.cycle = true; }} aria-label="Travar mira"><Icon name="target" size={28} /><span>{combat.lock >= 0 ? 'Travado' : 'Mirar'}</span></button>;
+}
 function Joystick() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   const id = useRef<number | null>(null);
@@ -217,6 +233,21 @@ function Wanted() {
 }
 
 /** Botões das artes (Percepção, Aura, Soberania) e o quadro de leitura da Percepção. */
+function ArtsInfo() {
+  useCombatTick();
+  const info = observeInfo.value;
+  return (
+    <>
+      {combat.observe && info && (
+        <div className="observe" style={{ borderColor: info.color }}>
+          <b>{info.name}</b> <span style={{ color: info.color }}>{info.verdictText}</span>
+          <small>Vida {info.hp}/{info.maxHp} · {info.exposed ? 'PONTO FRACO EXPOSTO' : 'guarda fechada'}</small>
+          <small>Intenção: {info.intent}</small><small>{info.stats}</small>
+        </div>
+      )}
+    </>
+  );
+}
 function Arts() {
   useCombatTick();
   const lv = artLevels(), flag = (k: 'observe' | 'aura' | 'sovereign') => () => { buzz(); input[k] = true; };
@@ -232,13 +263,7 @@ function Arts() {
         {btn('aura', combat.aura, flag('aura'))}
         {btn('soberania', false, flag('sovereign'), combat.sovCd > 0 ? ` • ${Math.ceil(combat.sovCd)}s` : ` • ${SOVEREIGN_COST}en`)}
       </div>
-      {combat.observe && info && (
-        <div className="observe" style={{ borderColor: info.color }}>
-          <b>{info.name}</b> <span style={{ color: info.color }}>{info.verdictText}</span>
-          <small>Vida {info.hp}/{info.maxHp} · {info.exposed ? 'PONTO FRACO EXPOSTO' : 'guarda fechada'}</small>
-          <small>Intenção: {info.intent}</small><small>{info.stats}</small>
-        </div>
-      )}
+      <ArtsInfo />
     </>
   );
 }
@@ -249,17 +274,19 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', character: 'Personagem e opções' })[panel]}</b>
+      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', stats: 'Atributos', character: 'Personagem e opções' })[panel]}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
         ? <ul>{items.map(([k, v]) => <li key={k}><span>{k}</span><b>×{v}</b></li>)}</ul>
         : <p>Vazio. Procure moedas pela cidade.</p>)}
       {panel === 'shop' && <Shop />}
+      {panel === 'stats' && <StatsPanel />}
       {panel === 'power' && <PowerPanel />}
       {panel === 'admin' && <AdminPanel />}
       {panel === 'character' && <>
         <AccountMenu />
+        <label><input type="checkbox" checked={s.touchUi} onChange={(e) => s.set({ touchUi: e.target.checked })} /> Botões de toque na tela (celular/tablet)</label>
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
         <NetSettings />
         <b>Qualidade gráfica</b>
@@ -275,9 +302,10 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 }
 
 export function Hud() {
-  const { ready, panel, prompt, dialog, hour, rain, sound, running, set } = useUi();
+  const { ready, panel, prompt, dialog, hour, rain, sound, running, touchUi, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
   const hasAccount = useUi((s) => !!s.character);
+  const pts = useUi((s) => pointsLeft(s.character?.level ?? 1, s.character ? (s.character.stats ?? {}) : s.demoStats));
   const hasPower = useUi((s) => !!s.power?.power);
   const isAdmin = useUi((s) => s.email === ADMIN_EMAIL);
   const [place, setPlace] = useState('Ilha Aurora');
@@ -307,6 +335,7 @@ export function Hud() {
         <button onClick={open('inventory')}><Icon name="bag" /><span>Inventário</span></button>
         <button onClick={open('map')}><Icon name="pin" /><span>Mapa</span></button>
         {hasAccount && <button onClick={open('shop')}><Icon name="coin" /><span>Loja</span></button>}
+        <button onClick={open('stats')} className={pts > 0 ? 'badge' : ''} data-n={pts}><Icon name="star" /><span>Atributos</span></button>
         {hasPower && <button onClick={open('power')}><Icon name="spark" /><span>Poder</span></button>}
         {isAdmin && <button onClick={open('admin')}><Icon name="gear" /><span>Admin</span></button>}
         <button onClick={open('character')}><Icon name="alert" /><span>Missões</span></button>
@@ -316,15 +345,15 @@ export function Hud() {
       {panel && <PanelView panel={panel} />}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
       <Overlays />
-      <Arts />
+      {touchUi ? <Arts /> : <><ArtsInfo />{!panel && <KeyHints />}</>}
       <Chat />
-      <Joystick />
-      <div className="actions">
+      {touchUi && <><Joystick /><LockBtn /></>}
+      {touchUi && <div className="actions">
         <CombatButtons />
         <ActionBtn cls="run" icon="boot" label="Correr" on={running} onPress={() => set({ running: !running })} />
         <ActionBtn cls="use" icon="hand" label="Interagir" disabled={!prompt} onPress={() => { input.interact = true; }} />
         <ActionBtn cls="jump" icon="up" label="Pular" onPress={() => { input.jump = true; }} />
-      </div>
+      </div>}
       {prompt && !dialog && <div className="prompt">{prompt}</div>}
     </div>
   );

@@ -70,3 +70,22 @@
 .fps { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: 3px; font-size: 10px; opacity: .75; text-shadow: 0 1px 2px #000; pointer-events: none; display: none; }
 .hud nav { gap: 5px; }
 @media (min-height: 500px) { .fps { display: block; } }
+
+/* ---- pontos de atributo ---- */
+nav button.badge { position: relative; }
+nav button.badge::after { content: attr(data-n); position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff4a6a; color: #fff; font: 700 12px/20px system-ui; text-align: center; box-shadow: 0 0 10px #ff4a6a; }
+.stats { display: flex; flex-direction: column; gap: 8px; }
+.statshead { display: flex; align-items: baseline; gap: 10px; } .statshead b { font-size: 26px; } .statshead b.has { color: #ffd35c; text-shadow: 0 0 12px #ffb300; }
+.statrow { display: grid; grid-template-columns: 28px 1fr 46px 46px; gap: 8px; align-items: center; color: var(--c); }
+.statrow .meta { display: flex; flex-direction: column; gap: 2px; color: #fff; } .statrow .meta em { color: var(--c); font-style: normal; margin-left: 6px; }
+.statrow .meta small { opacity: .7 } .statrow .bar { height: 5px; background: #ffffff22; border-radius: 3px; overflow: hidden; } .statrow .bar i { display: block; height: 100%; background: var(--c); }
+.statrow button { padding: 8px 0; border-radius: 10px; border: 1px solid var(--c); background: #00000055; color: #fff; font-weight: 700; } .statrow button:disabled { opacity: .3; }
+.stats .sum { opacity: .8; line-height: 1.5 } .stats .err { color: #ff9a9a }
+
+/* ---- PC: sem botões de toque, só a legenda de teclas ---- */
+.keys { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: auto; }
+.keys > button { background: rgba(10,14,24,.6); color: #cfd6e6; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: 4px 10px; font-size: 12px; backdrop-filter: blur(6px); }
+.keys ul { list-style: none; margin: 0; padding: 8px 10px; display: grid; grid-template-columns: auto auto; gap: 3px 10px; background: rgba(10,14,24,.55); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; backdrop-filter: blur(8px); font-size: 12px; color: #dfe5f2; }
+.keys li { display: contents; } .keys kbd { justify-self: end; background: #ffffff1c; border: 1px solid #ffffff30; border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font: 600 11px system-ui; color: #fff; white-space: nowrap; }
+.lockbtn { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(max(22px, env(safe-area-inset-bottom)) + var(--b) * 2.2 + 12px); width: calc(var(--b) * .95); height: calc(var(--b) * .95); border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,14,24,.55); color: #fff; display: grid; place-items: center; align-content: center; backdrop-filter: blur(6px); font-size: 10px; }
+.lockbtn.on { border-color: #ff3b4a; background: rgba(255,59,74,.35); box-shadow: 0 0 16px #ff3b4a88; }
