@@ -20,6 +20,9 @@ import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
 import { input, player, useUi, combat, powerKit, type Panel } from '../store';
 import { StatsPanel } from './Stats';
+import { ACTIONS, keyLabel, keyOf, useKeymap, type ActionId } from './keymap';
+import { HudEditor, HudLayoutStyle } from './HudEditor';
+import { useHudLayout } from './hudLayout';
 import { TeachPanel } from './Teach';
 import { pointsLeft } from '@engine/stats';
 import { CLASS_KIT } from '@engine/combat';
@@ -29,13 +32,14 @@ import { bindControls } from './controls';
 import { setAmbience } from './audio';
 import { AccountMenu } from '../account/AccountMenu';
 
-const KEYS: [string, string][] = [['W A S D', 'Mover'], ['Shift', 'Correr'], ['Espaço', 'Pular'], ['J', 'Atacar'], ['K', 'Habilidade'], ['U', 'Suprema'], ['R', 'Transformar'], ['L', 'Esquivar'], ['Q', 'Travar (livre)'], ['Tab', 'Marcar/trocar alvo'], ['E', 'Interagir'], ['F', 'Percepção'], ['G', 'Aura'], ['H', 'Soberania'], ['P', 'Atributos'], ['I', 'Inventário'], ['M', 'Mapa'], ['Enter', 'Chat'], ['Mouse', 'Girar câmera · roda: zoom']];
+const HINTS: ActionId[] = ['up', 'run', 'jump', 'attack', 'skill', 'ultimate', 'transform', 'dodge', 'lock', 'cycle', 'interact', 'observe', 'aura', 'sovereign', 'stats', 'inventory', 'map', 'hud'];
 function KeyHints() {
   const [open, setOpen] = useState(true);
+  useKeymap((s) => s.map);
   return (
     <div className="keys" data-open={open}>
       <button onClick={() => setOpen(!open)}>{open ? 'Ocultar teclas' : 'Teclas'}</button>
-      {open && <ul>{KEYS.map(([k, a]) => <li key={k}><kbd>{k}</kbd><span>{a}</span></li>)}</ul>}
+      {open && <ul><li><kbd>{[keyOf('up'), keyOf('left'), keyOf('down'), keyOf('right')].map(keyLabel).join(' ')}</kbd><span>Mover</span></li>{HINTS.slice(1).map((id) => <li key={id}><kbd>{keyLabel(keyOf(id))}</kbd><span>{ACTIONS.find((x) => x.id === id)!.label}</span></li>)}<li><kbd>Enter</kbd><span>Chat</span></li><li><kbd>Mouse</kbd><span>Girar câmera · roda: zoom</span></li></ul>}
     </div>
   );
 }
@@ -43,6 +47,17 @@ function LockBtn() {
   useCombatTick();
   return <><button className={`lockbtn ${combat.lock !== -1 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.lock = true; }} aria-label="Travar mira"><Icon name="target" size={28} /><span>{combat.lock === -1 ? 'Travar' : 'Travado'}</span></button>
     <button className={`lockbtn alvo ${combat.lock >= 0 ? 'on' : ''}`} onPointerDown={() => { buzz(); input.cycle = true; }} aria-label="Marcar alvo"><Icon name="skull" size={24} /><span>Alvo</span></button></>;
+}
+function KeyBindings() {
+  const map = useKeymap((s) => s.map), rebinding = useKeymap((s) => s.rebinding), { start, reset } = useKeymap.getState();
+  return (
+    <details className="keybind">
+      <summary><b>Teclas do teclado (PC / emulador)</b></summary>
+      <small>Clique numa ação e aperte a nova tecla. Se a tecla já era de outra ação, as duas trocam de lugar. Esc cancela.</small>
+      <div className="kb">{ACTIONS.map((a) => <button key={a.id} className={rebinding === a.id ? 'wait' : ''} onClick={() => start(rebinding === a.id ? null : a.id)}><span>{a.label}</span><kbd>{rebinding === a.id ? 'aperte…' : keyLabel(keyOf(a.id, map))}</kbd></button>)}</div>
+      <button onClick={reset}>Restaurar teclas padrão</button>
+    </details>
+  );
 }
 function Joystick() {
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -291,6 +306,8 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         <AccountMenu />
         <label><input type="checkbox" checked={s.touchUi} onChange={(e) => s.set({ touchUi: e.target.checked })} /> Botões de toque na tela (celular/tablet)</label>
         <label><input type="checkbox" checked={s.rain} onChange={(e) => s.set({ rain: e.target.checked })} /> Chuva e neblina</label>
+        <button onClick={() => { useHudLayout.getState().set({ editing: true, sel: null }); s.set({ panel: null }); }}>Editar HUD (mover, redimensionar, esconder)</button>
+        <KeyBindings />
         <NetSettings />
         <b>Qualidade gráfica</b>
         <div className="row">{QUALITY_ORDER.map((q) => <button key={q} className={s.quality === q ? 'on' : ''} onClick={() => s.set({ quality: q })}>{QUALITY[q].label}</button>)}</div>
@@ -324,6 +341,7 @@ export function Hud() {
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
   return (
     <div className="hud">
+      <HudLayoutStyle /><HudEditor />
       <div className="lcol">
         <div className="mapwrap"><Minimap /><div className="place"><Icon name="pin" size={16} fill /> <span>{place}<small>{clockLabel(hour)}</small></span></div></div>
         <QuestTracker />

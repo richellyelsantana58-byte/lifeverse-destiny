@@ -1,3 +1,5 @@
+import { useHudLayout } from './hudLayout';
+import { actionFor, keyOf, useKeymap, type ActionId } from './keymap';
 import { input, useUi } from '../store';
 
 /** Teclado, mouse e toque na área 3D (girar câmera e pinça para zoom). */
@@ -5,35 +7,32 @@ export function bindControls() {
   const keys = new Set<string>();
   const pointers = new Map<number, { x: number; y: number }>();
   const axis = () => {
-    const k = (a: string, b: string) => (keys.has(a) || keys.has(b) ? 1 : 0);
-    input.x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
-    input.y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
+    const k = (a: ActionId, alt: string) => (keys.has(keyOf(a)) || keys.has(alt) ? 1 : 0);
+    input.x = k('right', 'ArrowRight') - k('left', 'ArrowLeft');
+    input.y = k('up', 'ArrowUp') - k('down', 'ArrowDown');
   };
+  const toggle = (p: 'stats' | 'inventory' | 'map') => useUi.getState().set({ panel: useUi.getState().panel === p ? null : p });
   const down = (e: KeyboardEvent) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) input.jump = true; }
-    if (e.code === 'KeyE' && !e.repeat) input.interact = true;
-    if (e.code === 'KeyJ' && !e.repeat) input.attack = true;
-    if (e.code === 'KeyK' && !e.repeat) input.skill = true;
-    if (e.code === 'KeyL' && !e.repeat) input.dodge = true;
-    if (!e.repeat) {
-      if (e.code === 'KeyQ') input.lock = true;
-      else if (e.code === 'Tab') { e.preventDefault(); input.cycle = true; }
-      else if (e.code === 'KeyU') input.ultimate = true;
-      else if (e.code === 'KeyR') input.transform = true;
-      else if (e.code === 'KeyF') input.observe = true;
-      else if (e.code === 'KeyG') input.aura = true;
-      else if (e.code === 'KeyH') input.sovereign = true;
-      else if (e.code === 'KeyP') useUi.getState().set({ panel: useUi.getState().panel === 'stats' ? null : 'stats' });
-      else if (e.code === 'KeyI') useUi.getState().set({ panel: useUi.getState().panel === 'inventory' ? null : 'inventory' });
-      else if (e.code === 'KeyM') useUi.getState().set({ panel: useUi.getState().panel === 'map' ? null : 'map' });
-      else if (e.code === 'Escape') useUi.getState().set({ panel: null });
+    const km = useKeymap.getState();
+    if (km.rebinding) { // esperando o jogador apertar a nova tecla
+      e.preventDefault(); if (e.code === 'Escape') km.start(null); else km.bind(km.rebinding, e.code); return;
     }
-    if (e.code.startsWith('Shift')) useUi.getState().set({ running: true });
+    const a = actionFor(e.code);
+    if (a === 'jump' || a === 'cycle') e.preventDefault();
+    if (a && !e.repeat) {
+      if (a === 'jump') input.jump = true; else if (a === 'interact') input.interact = true; else if (a === 'attack') input.attack = true; else if (a === 'skill') input.skill = true;
+      else if (a === 'dodge') input.dodge = true; else if (a === 'lock') input.lock = true; else if (a === 'cycle') input.cycle = true; else if (a === 'ultimate') input.ultimate = true;
+      else if (a === 'transform') input.transform = true; else if (a === 'observe') input.observe = true; else if (a === 'aura') input.aura = true; else if (a === 'sovereign') input.sovereign = true;
+      else if (a === 'stats' || a === 'inventory' || a === 'map') toggle(a);
+      else if (a === 'hud') useHudLayout.getState().set({ editing: !useHudLayout.getState().editing, sel: null });
+    }
+    if (e.code === 'Escape' && !e.repeat) useUi.getState().set({ panel: null });
+    if (a === 'run') useUi.getState().set({ running: true });
     keys.add(e.code); axis();
   };
   const up = (e: KeyboardEvent) => {
-    if (e.code.startsWith('Shift')) useUi.getState().set({ running: false });
+    if (actionFor(e.code) === 'run') useUi.getState().set({ running: false });
     keys.delete(e.code); axis();
   };
   const blur = () => { keys.clear(); pointers.clear(); axis(); };
