@@ -51,6 +51,24 @@ export function buildHouse(d: HouseDesign): Piece[] {
     if (f > 0) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) add('Floor_WoodDark', -hw + 1 + 2 * i, y, -hd + 1 + 2 * j);
   }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) add('Floor_UnevenBrick', -hw + 1 + 2 * i, 0.02, -hd + 1 + 2 * j);
+  // varanda de madeira sobre a porta (2º piso), trepadeiras, caixotes e cerca no quintal
+  if (d.floors >= 2 && !d.tower) for (let k = 0; k < nx; k++) {
+    const u = -(nx * 2) / 2 + 1 + 2 * k;
+    add('Floor_WoodDark', u, FLOOR_H - 0.1, hd + 1); add('Balcony_Simple_Straight', u, FLOOR_H, hd + 1.0);
+  }
+  const vines = ['Prop_Vine1', 'Prop_Vine4', 'Prop_Vine2', 'Prop_Vine5'];
+  for (let i = 0; i < 4; i++) {
+    const side = (i + d.style) % 4, rot = [0, Math.PI / 2, Math.PI, -Math.PI / 2][side], n = side % 2 === 0 ? nx : nz;
+    const u = -n + 1 + 2 * ((i * 2 + d.style) % n), fy = (d.floors - 1) * FLOOR_H + 2.9;
+    const [x, z] = side === 0 ? [u, hd + 0.1] : side === 2 ? [-u, -hd - 0.1] : side === 1 ? [hw + 0.1, -u] : [-hw - 0.1, u];
+    add(vines[(i + d.style) % 4], x, fy, z, rot);
+    if (i < 2) add('Prop_Vine9', x, FLOOR_H + 1, z, rot);
+  }
+  if (d.w <= 6 && d.d <= 8) {
+    add('Prop_Crate', nx > 2 ? 1.6 : 1, 0, hd + 0.9);
+    for (let k = 0; k < nx; k++) if (k !== doorK && d.w >= 6) add('Prop_WoodenFence_Single', -nx + 1 + 2 * k, 0, hd + 1.8);
+    if (d.style % 3 === 0) add('Prop_Wagon', hw + 1.2, 0, hd - 0.2);
+  }
   const top = d.floors * FLOOR_H;
   if (d.tower) add('Roof_Tower_RoundTiles', 0, top, 0);
   else {

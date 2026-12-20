@@ -7,7 +7,7 @@ describe('casas modulares', () => {
     for (const [k, d] of Object.entries(DESIGNS)) {
       const ps = buildHouse(d);
       expect(ps.filter((p) => /^Door_/.test(p.name)).length, k).toBe(1);
-      for (const p of ps) if (!/^Roof_|^Prop_/.test(p.name)) { expect(Math.abs(p.x)).toBeLessThanOrEqual(d.w / 2 + 0.01); expect(Math.abs(p.z)).toBeLessThanOrEqual(d.d / 2 + 0.01); }
+      for (const p of ps) if (!/^Roof_|^Prop_|^Balcony_/.test(p.name) && !(p.name === "Floor_WoodDark" && p.z > d.d / 2)) { expect(Math.abs(p.x)).toBeLessThanOrEqual(d.w / 2 + 0.01); expect(Math.abs(p.z)).toBeLessThanOrEqual(d.d / 2 + 0.01); }
       expect(houseHeight(d)).toBeGreaterThan(d.floors * 3);
     }
   });

@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import { CASTLE_BOXES } from '@engine/decor';
+import { Decor } from './Decor';
 import { buildingBoxes, buildings, propBoxes, props, roads, trees, PLAZA, type Box, type Placement } from '@engine/world';
 import { useModel } from './assets';
 import { windify } from './shaders';
@@ -137,24 +139,7 @@ function Village({ shadow }: { shadow: boolean }) {
 
 const Cuboids = ({ boxes }: { boxes: Box[] }) => <>{boxes.map((b, i) => <CuboidCollider key={i} args={[b.hx, b.hy, b.hz]} position={[b.x, b.y, b.z]} />)}</>;
 
-function Castle() {
-  const towers = [[-14, -66], [14, -66], [-14, -80], [14, -80]];
-  return (
-    <group>
-      {towers.map(([x, z]) => (
-        <group key={`${x}${z}`} position={[x, 0, z]}>
-          <mesh position-y={7} castShadow><cylinderGeometry args={[3, 3.4, 14, 10]} /><primitive object={castleWall} attach="material" /></mesh>
-          <mesh position-y={16.5}><coneGeometry args={[4, 5, 10]} /><meshLambertMaterial color="#5b4b9a" /></mesh>
-        </group>
-      ))}
-      {[[0, -80, 28, 2], [-14, -73, 2, 14], [14, -73, 2, 14], [-8.5, -66, 9, 2], [8.5, -66, 9, 2]].map(([x, z, w, d]) => (
-        <mesh key={`${x}${z}`} position={[x, 4, z]} castShadow receiveShadow><boxGeometry args={[w, 8, d]} /><primitive object={castleBlock} attach="material" /></mesh>
-      ))}
-    </group>
-  );
-}
-const castleBoxes: Box[] = [[0, -80, 14, 1], [-14, -73, 1, 7], [14, -73, 1, 7], [-10, -66, 7.5, 3], [10, -66, 7.5, 3]]
-  .map(([x, z, hx, hz]) => ({ x, y: 4, z, hx, hy: 4, hz }));
+const castleBoxes: Box[] = CASTLE_BOXES.map(([x, z, hx, hz, hy]) => ({ x, y: hy, z, hx, hy, hz }));
 
 function BuildingColliders() {
   const gone = useWorld((s) => s.gone);
@@ -185,7 +170,7 @@ export function City({ low }: { low: boolean }) {
       <Models list={props} shadow={!low} kind="prop" />
       <Instances geometry={trunkGeo} material={trunkMat} matrices={useMemo(() => treeMatrices(1), [])} shadow={!low} />
       <Instances geometry={crownGeo} material={q.windSway ? crownMat : crownStill} matrices={useMemo(() => treeMatrices(3.4), [])} shadow={!low} />
-      <Castle />
+      <Decor low={low} />
     </>
   );
 }
