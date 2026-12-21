@@ -76,7 +76,7 @@ nav button.badge { position: relative; }
 nav button.badge::after { content: attr(data-n); position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff4a6a; color: #fff; font: 700 12px/20px system-ui; text-align: center; box-shadow: 0 0 10px #ff4a6a; }
 .stats { display: flex; flex-direction: column; gap: 8px; }
 .statshead { display: flex; align-items: baseline; gap: 10px; } .statshead b { font-size: 26px; } .statshead b.has { color: #ffd35c; text-shadow: 0 0 12px #ffb300; }
-.statrow { display: grid; grid-template-columns: 28px 1fr 46px 46px; gap: 8px; align-items: center; color: var(--c); }
+.statrow { display: grid; grid-template-columns: 28px 1fr 42px 42px 46px; gap: 8px; align-items: center; color: var(--c); }
 .statrow .meta { display: flex; flex-direction: column; gap: 2px; color: #fff; } .statrow .meta em { color: var(--c); font-style: normal; margin-left: 6px; }
 .statrow .meta small { opacity: .7 } .statrow .bar { height: 5px; background: #ffffff22; border-radius: 3px; overflow: hidden; } .statrow .bar i { display: block; height: 100%; background: var(--c); }
 .statrow button { padding: 8px 0; border-radius: 10px; border: 1px solid var(--c); background: #00000055; color: #fff; font-weight: 700; } .statrow button:disabled { opacity: .3; }
@@ -98,3 +98,12 @@ nav button.badge::after { content: attr(data-n); position: absolute; top: -5px; 
 body.hud-edit .hud .mapwrap, body.hud-edit .hud .quest, body.hud-edit .hud .vitals, body.hud-edit .hud .portrait, body.hud-edit .hud nav, body.hud-edit .hud .stick, body.hud-edit .hud .actions, body.hud-edit .hud .arts, body.hud-edit .hud .lockbtn, body.hud-edit .hud .keys, body.hud-edit .hud .chatlog { outline: 2px dashed #5aa9ffaa; outline-offset: 3px; }
 body.hud-edit .hud .chatlog { min-width: 200px; min-height: 56px; }
 .keybind .kb { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0; } .keybind .kb button { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; font-size: 12px; border-radius: 9px; } .keybind .kb button.wait { outline: 2px solid #ffd35c; } .keybind kbd { background: #ffffff1c; border: 1px solid #ffffff30; border-radius: 6px; padding: 0 6px; font: 600 11px system-ui; }
+
+.rank{display:flex;flex-direction:column;gap:8px}.rank .tabs{display:flex;flex-wrap:wrap;gap:4px}.rank .tabs button{padding:5px 9px;font-size:12px}.rank .tabs .on{background:#6b45d6}
+.rank ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}.rank li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:5px 8px;border-radius:8px;background:#ffffff0d}
+.rank li:nth-child(1){background:linear-gradient(90deg,#ffd24a40,#ffffff0d)}.rank li:nth-child(2){background:linear-gradient(90deg,#c9d3e640,#ffffff0d)}.rank li:nth-child(3){background:linear-gradient(90deg,#d08a5a40,#ffffff0d)}
+.rank li b{color:#ffd35c}.rank li small{opacity:.7}.rank li em{font-style:normal;font-weight:700}
+.guild{display:flex;flex-direction:column;gap:8px}.guild .row input{flex:1;min-width:0}
+.banner{position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:60;max-width:min(90vw,640px);padding:12px 22px;border-radius:12px;background:linear-gradient(90deg,#7a1c0acc,#c2410ccc);border:1px solid #ffb070;color:#fff;font-weight:700;text-align:center;text-shadow:0 2px 6px #000;box-shadow:0 0 40px #ff5a1a88;animation:bn .5s}
+@keyframes bn{from{opacity:0;transform:translate(-50%,-20px)}}
+.meteorbar{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:20;font-size:12px;padding:3px 12px;border-radius:99px;background:#0009;border:1px solid #ff8a4a;color:#ffc9a0;pointer-events:none}

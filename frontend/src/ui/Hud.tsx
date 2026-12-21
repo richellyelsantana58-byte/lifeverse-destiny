@@ -18,7 +18,7 @@ import { LEVEL_NAMES, isCouncil } from '@engine/law';
 import { Shop } from '../account/Shop';
 import { PowerPanel } from '../account/PowerReveal';
 import { AdminPanel, ADMIN_EMAIL } from '../account/AdminPanel';
-import { input, player, useUi, combat, powerKit, type Panel } from '../store';
+import { input, player, useUi, combat, powerKit, type Panel, worldClock } from '../store';
 import { StatsPanel } from './Stats';
 import { ACTIONS, keyLabel, keyOf, useKeymap, type ActionId } from './keymap';
 import { HudEditor, HudLayoutStyle } from './HudEditor';
@@ -30,6 +30,7 @@ import { CLASSES, type ClassId } from '@engine/classes';
 import { npcStates } from '../game/Npcs';
 import { bindControls } from './controls';
 import { setAmbience } from './audio';
+import { GuildPanel, RankingPanel } from './Ranking';
 import { AccountMenu } from '../account/AccountMenu';
 
 const HINTS: ActionId[] = ['up', 'run', 'jump', 'attack', 'skill', 'ultimate', 'transform', 'dodge', 'lock', 'cycle', 'interact', 'observe', 'aura', 'sovereign', 'stats', 'inventory', 'map', 'hud'];
@@ -291,7 +292,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
   const items = Object.entries(s.inventory);
   return (
     <div className="panel">
-      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', stats: 'Atributos', teach: 'Mestre de artes', character: 'Personagem e opções' })[panel]}</b>
+      <header><b>{({ map: 'Mapa do Arquipélago', inventory: 'Inventário', power: 'Meu poder', admin: 'Painel do administrador', shop: 'Loja e trabalho', stats: 'Atributos', teach: 'Mestre de artes', character: 'Personagem e opções', ranking: 'Placas de ranking', guild: 'Guildas' })[panel]}</b>
         <button onClick={() => s.set({ panel: null })} aria-label="Fechar">✕</button></header>
       {panel === 'map' && <><MapView /><small>Branco: você · rosa: moradores · amarelo: moedas</small></>}
       {panel === 'inventory' && (items.length
@@ -299,6 +300,8 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         : <p>Vazio. Procure moedas pela cidade.</p>)}
       {panel === 'shop' && <Shop />}
       {panel === 'stats' && <StatsPanel />}
+      {panel === 'ranking' && <RankingPanel />}
+      {panel === 'guild' && <GuildPanel />}
       {panel === 'teach' && <TeachPanel />}
       {panel === 'power' && <PowerPanel />}
       {panel === 'admin' && <AdminPanel />}
@@ -313,8 +316,9 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
         <div className="row">{QUALITY_ORDER.map((q) => <button key={q} className={s.quality === q ? 'on' : ''} onClick={() => s.set({ quality: q })}>{QUALITY[q].label}</button>)}</div>
         <small>BAIXO: celulares fracos · MÉDIO: celulares atuais · ALTO/ULTRA: celulares fortes e PC (sombras maiores, mais grama, pós-processamento).</small>
         {!s.character && <div className="row">{(Object.keys(CLASSES) as ClassId[]).map((c) => <button key={c} className={s.demoClass === c ? 'on' : ''} onClick={() => s.set({ demoClass: c })}>{CLASSES[c].name}</button>)}</div>}
-        <div className="row">{([['Manhã', 8], ['Meio-dia', 12], ['Entardecer', 17.6], ['Noite', 22]] as const).map(([n, h]) =>
-          <button key={n} onClick={() => s.set({ hour: h })}>{n}</button>)}</div>
+        {!s.character && <div className="row">{([['Manhã', 8], ['Meio-dia', 12], ['Entardecer', 17.6], ['Noite', 22]] as const).map(([n, h]) =>
+          <button key={n} onClick={() => s.set({ hour: h })}>{n}</button>)}</div>}
+        {s.character && <small>O dia do mundo é igual para todos os jogadores (30 min reais = 1 dia).</small>}
         <small>Modelos: KayKit, de Kay Lousberg (CC0).</small>
       </>}
     </div>
@@ -322,7 +326,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 }
 
 export function Hud() {
-  const { ready, panel, prompt, dialog, hour, rain, sound, running, touchUi, set } = useUi();
+  const { ready, panel, prompt, dialog, meteor, banner, hour, rain, sound, running, touchUi, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
   const hasAccount = useUi((s) => !!s.character);
   const pts = useUi((s) => pointsLeft(s.character?.level ?? 1, s.character ? (s.character.stats ?? {}) : s.demoStats));
@@ -335,7 +339,7 @@ export function Hud() {
   useEffect(() => { setAmbience(sound, rain, night); }, [sound, rain, night]);
   useEffect(() => {
     // acesso somente leitura para testes automatizados
-    (window as unknown as { lifeverse: unknown }).lifeverse = { powerKit, player, input, combat, ui: useUi.getState, law, enemies, bs: () => bstate, props: () => propBodies.map((b) => b.translation()) };
+    (window as unknown as { lifeverse: unknown }).lifeverse = { clock: worldClock, powerKit, player, input, combat, ui: useUi.getState, law, enemies, bs: () => bstate, props: () => propBodies.map((b) => b.translation()) };
   }, []);
   if (!ready) return null;
   const open = (p: Panel) => () => set({ panel: panel === p ? null : p });
@@ -357,6 +361,8 @@ export function Hud() {
         <button onClick={open('map')}><Icon name="pin" /><span>Mapa</span></button>
         {hasAccount && <button onClick={open('shop')}><Icon name="coin" /><span>Loja</span></button>}
         <button onClick={open('stats')} className={pts > 0 ? 'badge' : ''} data-n={pts}><Icon name="star" /><span>Atributos</span></button>
+        <button onClick={open('ranking')}><Icon name="star" /><span>Ranking</span></button>
+        {hasAccount && <button onClick={open('guild')}><Icon name="shield" /><span>Guilda</span></button>}
         {hasPower && <button onClick={open('power')}><Icon name="spark" /><span>Poder</span></button>}
         {isAdmin && <button onClick={open('admin')}><Icon name="gear" /><span>Admin</span></button>}
         <button onClick={open('character')}><Icon name="alert" /><span>Missões</span></button>
@@ -364,6 +370,8 @@ export function Hud() {
         <button onClick={open('character')}><Icon name="menu" /><span>Menu</span></button>
       </nav>
       {panel && <PanelView panel={panel} />}
+      {banner && <div className="banner">{banner}</div>}
+      {meteor !== 'none' && <div className="meteorbar">{meteor === 'warning' ? '☄ O céu avisa: um meteoro vai cair em breve!' : meteor === 'falling' ? '☄ O METEORO ESTÁ CAINDO!' : '☄ Colosso Meteórico na cratera (nordeste da Aurora)'}</div>}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
       <Overlays />
       {touchUi ? <Arts /> : <><ArtsInfo />{!panel && <KeyHints />}</>}

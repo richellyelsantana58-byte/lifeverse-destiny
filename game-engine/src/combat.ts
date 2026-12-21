@@ -45,17 +45,18 @@ export function inArc(px: number, pz: number, heading: number, tx: number, tz: n
   return diff <= (arcDeg * Math.PI) / 360;
 }
 
-export type EnemyKind = 'slime' | 'esqueleto' | 'golem' | 'guarda' | 'inquisidor';
+export type EnemyKind = 'slime' | 'esqueleto' | 'golem' | 'guarda' | 'inquisidor' | 'colosso';
 export const ENEMY_TYPES: Record<EnemyKind, { name: string; hp: number; dmg: number; speed: number; aggro: number; range: number; cooldown: number; windup: number; radius: number }> = {
   slime: { name: 'Slime', hp: 40, dmg: 6, speed: 2.4, aggro: 14, range: 1.7, cooldown: 1.5, windup: 0.4, radius: 0.8 },
   esqueleto: { name: 'Esqueleto', hp: 75, dmg: 11, speed: 3.2, aggro: 18, range: 2.1, cooldown: 1.3, windup: 0.45, radius: 0.8 },
   golem: { name: 'Golem', hp: 220, dmg: 24, speed: 1.7, aggro: 15, range: 3, cooldown: 2.4, windup: 0.8, radius: 1.5 },
   guarda: { name: 'Guarda do Conselho', hp: 140, dmg: 14, speed: 3.9, aggro: 90, range: 2.3, cooldown: 1.2, windup: 0.4, radius: 0.8 },
   inquisidor: { name: 'Inquisidor do Conselho', hp: 420, dmg: 30, speed: 4.5, aggro: 100, range: 3, cooldown: 1.6, windup: 0.55, radius: 1 },
+  colosso: { name: 'Colosso Meteórico', hp: 9000, dmg: 55, speed: 3.4, aggro: 140, range: 6, cooldown: 2.2, windup: 0.9, radius: 3.2 },
 };
 export const RESPAWN_S = 25, LEASH = 40;
 /** Nível de poder de cada inimigo (usado pela Soberania e pela previsão da Percepção). */
-export const ENEMY_LEVEL: Record<EnemyKind, number> = { slime: 2, esqueleto: 5, golem: 10, guarda: 8, inquisidor: 16 };
+export const ENEMY_LEVEL: Record<EnemyKind, number> = { slime: 2, esqueleto: 5, golem: 10, guarda: 8, inquisidor: 16, colosso: 40 };
 
 export interface Enemy { id: string; kind: EnemyKind; home: [number, number]; x: number; z: number; hp: number; state: 'idle' | 'chase' | 'windup' | 'dead' | 'return'; cd: number; windup: number; heading: number; respawn: number; flash: number; stun: number }
 export const spawnEnemy = (id: string, kind: EnemyKind, x: number, z: number): Enemy =>

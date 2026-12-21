@@ -10,7 +10,6 @@ export const CLASSES: Record<ClassId, { name: string; focus: string; skills: [nu
 };
 export const AFFINITY_CLASS: Record<string, ClassId> = { fogo: 'mago', água: 'curandeiro', terra: 'guardiao', ar: 'arqueiro', luz: 'guerreiro', sombra: 'assassino' };
 
-export const MAX_LEVEL = 50;
 export const TRAIN_COOLDOWN_S = 60;
 export const xpForLevel = (level: number) => Math.floor(100 * level ** 1.5);
 /** Ganho de treino cresce com o potencial mágico (1 a 100), com teto: 10 a 20 XP. */
@@ -18,7 +17,7 @@ export const trainGain = (potential: number) => 10 + Math.floor(Math.min(100, Ma
 
 export function addXp(level: number, xp: number, gain: number) {
   let l = level, x = xp + gain;
-  while (l < MAX_LEVEL && x >= xpForLevel(l)) { x -= xpForLevel(l); l++; }
-  return l >= MAX_LEVEL ? { level: MAX_LEVEL, xp: 0 } : { level: l, xp: x };
+  while (x >= xpForLevel(l)) { x -= xpForLevel(l); l++; }
+  return { level: l, xp: x };
 }
 export const unlockedSkills = (c: ClassId, level: number) => CLASSES[c].skills.filter(([l]) => level >= l).map(([, n]) => n);

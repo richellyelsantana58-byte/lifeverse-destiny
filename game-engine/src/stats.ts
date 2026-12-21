@@ -13,16 +13,17 @@ export const STATS: Record<StatId, { name: string; icon: string; color: string; 
   precisao: { name: 'Precisão', icon: 'target', color: '#ffb35c', per: '+0,6% de crítico', description: 'Chance de golpe crítico (dano x1,8).' },
 };
 
-export const POINTS_PER_LEVEL = 3, START_POINTS = 5, MAX_PER_STAT = 50;
-export const pointsTotal = (level: number) => START_POINTS + POINTS_PER_LEVEL * (Math.max(1, level) - 1);
+export const POINTS_PER_LEVEL = 3, START_POINTS = 5;
+/** `bonus` = pontos extras de eventos (ex.: chefe do meteoro). Não há teto por atributo: o objetivo é ser o mais forte. */
+export const pointsTotal = (level: number, bonus = 0) => START_POINTS + POINTS_PER_LEVEL * (Math.max(1, level) - 1) + Math.max(0, bonus);
 export const pointsSpent = (a: Alloc) => STAT_IDS.reduce((s, k) => s + Math.max(0, Math.floor(a[k] ?? 0)), 0);
-export const pointsLeft = (level: number, a: Alloc) => pointsTotal(level) - pointsSpent(a);
+export const pointsLeft = (level: number, a: Alloc, bonus = 0) => pointsTotal(level, bonus) - pointsSpent(a);
 /** Pode gastar `n` pontos em `id`? (mesma regra do servidor) */
-export const canSpend = (level: number, a: Alloc, id: StatId, n = 1) => n >= 1 && n <= pointsLeft(level, a) && (a[id] ?? 0) + n <= MAX_PER_STAT;
+export const canSpend = (level: number, a: Alloc, id: StatId, n = 1, bonus = 0) => n >= 1 && n <= pointsLeft(level, a, bonus);
 
 export interface StatEffects { atk: number; armor: number; hp: number; regen: number; energyMax: number; energyRegen: number; speed: number; dodgeCd: number; crit: number }
 export function effects(a: Alloc): StatEffects {
-  const g = (k: StatId) => Math.min(MAX_PER_STAT, Math.max(0, a[k] ?? 0));
+  const g = (k: StatId) => Math.max(0, a[k] ?? 0);
   return { atk: 1 + 0.04 * g('forca'), armor: Math.min(0.35, 0.01 * g('defesa')), hp: 10 * g('vitalidade'), regen: 0.003 * g('regeneracao'),
-    energyMax: 100 + 5 * g('energia'), energyRegen: 8 + 0.6 * g('energia'), speed: 1 + 0.012 * g('agilidade'), dodgeCd: Math.max(0.6, 1 - 0.01 * g('agilidade')), crit: Math.min(0.5, 0.12 + 0.006 * g('precisao')) };
+    energyMax: 100 + 5 * g('energia'), energyRegen: 8 + 0.6 * g('energia'), speed: Math.min(2, 1 + 0.012 * g('agilidade')), dodgeCd: Math.max(0.6, 1 - 0.01 * g('agilidade')), crit: Math.min(0.5, 0.12 + 0.006 * g('precisao')) };
 }

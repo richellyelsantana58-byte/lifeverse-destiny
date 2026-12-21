@@ -3,9 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { advance, daylight, sunElevation } from '@engine/daynight';
 import { PLAZA } from '@engine/world';
+import { meteorState, worldTime } from '@engine/events';
 import { player, useQ, useUi, worldClock } from '../store';
 
-const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894');
+const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894'), OMEN = new THREE.Color('#8a2a1c');
 
 function Rain() {
   const ref = useRef<THREE.LineSegments>(null);
@@ -68,8 +69,14 @@ export function Atmosphere() {
   useFrame((_, dt) => {
     // O painel pode saltar o relógio; depois ele segue daqui.
     const ui = useUi.getState();
-    if (shown.current !== -1 && Math.abs(ui.hour - shown.current) > 0.001) hour.current = ui.hour;
-    hour.current = advance(hour.current, Math.min(dt, 0.1));
+    const nowMs = Date.now() + worldClock.offsetMs, ms = meteorState(nowMs);
+    worldClock.meteor = ms;
+    if (ms.phase !== ui.meteor) ui.set({ meteor: ms.phase });
+    if (ui.character) hour.current = worldTime(nowMs).hour; // online: relógio único do mundo, igual para todos
+    else {
+      if (shown.current !== -1 && Math.abs(ui.hour - shown.current) > 0.001) hour.current = ui.hour;
+      hour.current = advance(hour.current, Math.min(dt, 0.1));
+    }
     if (Math.floor(hour.current * 6) !== Math.floor(shown.current * 6)) { shown.current = hour.current; ui.set({ hour: hour.current }); }
     else if (ui.hour !== shown.current) shown.current = ui.hour;
 
@@ -78,6 +85,8 @@ export function Atmosphere() {
     sky.copy(NIGHT).lerp(DAY, light);
     sky.lerp(DUSK, Math.max(0, 1 - Math.abs(el) * 4) * 0.6);
     if (rain) sky.lerp(GREY, 0.6 * light + 0.1);
+    if (ms.phase === 'warning') sky.lerp(OMEN, 0.35 + 0.15 * Math.sin(performance.now() / 700));
+    if (ms.phase === 'boss' || ms.phase === 'falling') sky.lerp(OMEN, 0.28);
     scene.background = sky;
     if (!scene.fog) scene.fog = new THREE.Fog(sky, 60, 520);
     const fog = scene.fog as THREE.Fog;

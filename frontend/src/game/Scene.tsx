@@ -5,6 +5,8 @@ import { Player } from './Player';
 import { Npcs } from './Npcs';
 import { Sky } from './Sky';
 import { Atmosphere } from './Atmosphere';
+import { Meteor } from './Meteor';
+import { Boards } from './Boards';
 import { Interactions } from './Interactions';
 import { Combat } from './Combat';
 import { ArtsFx } from './ArtsFx';
@@ -31,6 +33,8 @@ export function Scene() {
     <>
       <Sky />
       <Atmosphere />
+      <Meteor />
+      <Boards />
       <City low={low} />
       <Landmarks />
       <Archipelago low={low} />

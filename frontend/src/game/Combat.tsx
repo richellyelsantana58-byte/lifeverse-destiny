@@ -1,3 +1,4 @@
+import { CRATER } from '@engine/events';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -12,7 +13,7 @@ import { gearStats } from '@engine/economy';
 import { loadout } from '@engine/powers';
 import { hitCircle } from './destruction';
 import { GUARD_SLOTS, LEVEL_NAMES, addHeat, decayHeat, heatForKill, heatLevel, isCouncil, wanted } from '@engine/law';
-import { currentEffects, currentStats, artFx, combat, law, input, observeInfo, player, powerKit, useUi } from '../store';
+import { currentEffects, currentStats, artFx, combat, law, input, observeInfo, player, powerKit, useUi, worldClock } from '../store';
 import { artLevels, trainArt } from './arts';
 import { ARTS, auraArmor, auraDamage, auraEnergyPerSec, enemyDps, forecast, foresightSlow, isExposed, observeEnergyPerSec, observeRange, observeReveals, playerDps, sovereignAffects, sovereignRadius, sovereignStun, SOVEREIGN_COOLDOWN, SOVEREIGN_COST, VERDICT_COLOR, VERDICT_TEXT, weakPointMult } from '@engine/haki';
 import { supabase, type Character } from '../account/supabase';
@@ -21,7 +22,10 @@ import { addFloat as float } from './fx';
 export const enemies: Enemy[] = ENEMY_SPAWNS.map(([k, x, z], i) => spawnEnemy(`e${i}`, k, x, z));
 /** Vagas reservadas ao Conselho: ficam "mortas" e paradas até a notoriedade pedir guardas. */
 const GUARD_FIRST = enemies.length;
+const bossDone = new Set<string>();
 for (let k = 0; k < GUARD_SLOTS; k++) enemies.push({ ...spawnEnemy(`g${k}`, k < 4 ? 'guarda' : 'inquisidor', 0, -9999), state: 'dead', respawn: 1e9 });
+export const BOSS_I = enemies.length;
+enemies.push({ ...spawnEnemy('boss', 'colosso', CRATER.x, CRATER.z), state: 'dead', respawn: 1e9 });
 const guardCd: number[] = Array(GUARD_SLOTS).fill(0);
 const knock: { vx: number; vz: number }[] = enemies.map(() => ({ vx: 0, vz: 0 }));
 const COUNCIL_LOOK = { ...defaultLook('barbarian'), avatar: 'darkness' };
@@ -45,6 +49,19 @@ function hurtEnemy(e: Enemy, i: number, mult: number, color: string, power = 1) 
     law.heat = addHeat(law.heat, heatForKill(e.kind)); law.quiet = 0; enemies[i] = { ...enemies[i], respawn: 1e9 };
     guardCd[i - GUARD_FIRST] = 14; addFloat(e.x, 3, e.z, 'Guarda derrotado — o Conselho vai se vingar!', '#ff8a6a', true);
     emit(e.x, 1, e.z, 30, { color: '#ffd9a0', speed: 5, life: 0.8, gravity: 2 });
+  } else if (r.killed && e.kind === 'colosso') {
+    enemies[i] = { ...enemies[i], respawn: 1e9 };
+    const ev = worldClock.meteor?.event; if (ev) bossDone.add(ev);
+    emit(e.x, 2, e.z, 120, { color: '#ffb060', speed: 12, life: 1.6, gravity: 2 }); fx.shake = 1;
+    const ui = useUi.getState();
+    if (supabase && ui.character && ev) {
+      void supabase.rpc('report_boss', { kind: 'colosso' }).then(({ data, error }) => {
+        if (error || !data) { ui.set({ banner: 'O Colosso caiu, mas o servidor não confirmou a recompensa: ' + (error?.message ?? 'sem resposta') }); return; }
+        const d = data as { character: Character; xp: number; points: number; coins: number };
+        useUi.getState().set({ character: d.character, banner: `COLOSSO DERROTADO! +${d.xp} XP · +${d.points} pontos de atributo · +${d.coins} moedas` });
+        setTimeout(() => useUi.getState().set({ banner: null }), 9000);
+      });
+    } else { ui.set({ banner: 'Colosso derrotado! (no modo demonstração não há recompensa; entre numa conta para ganhar XP e pontos)' }); setTimeout(() => useUi.getState().set({ banner: null }), 9000); }
   } else if (r.killed) {
     combat.kills++;
     emit(e.x, 1, e.z, 40, { color: '#b8ffb0', speed: 6, life: 0.9, gravity: 2 });
@@ -174,12 +191,13 @@ function EnemyView({ index }: { index: number }) {
     if (bars.current) { bars.current.quaternion.copy(cam.quaternion); bars.current.visible = e.hp < ENEMY_TYPES[kind].hp; }
     if (bar.current) { const p = e.hp / ENEMY_TYPES[kind].hp; bar.current.scale.x = Math.max(0.001, p); bar.current.position.x = -(1 - p) / 2; }
   });
-  const h = kind === 'golem' ? 4 : kind === 'inquisidor' ? 3.2 : kind === 'esqueleto' || kind === 'guarda' ? 2.6 : 1.8;
+  const h = kind === 'colosso' ? 10 : kind === 'golem' ? 4 : kind === 'inquisidor' ? 3.2 : kind === 'esqueleto' || kind === 'guarda' ? 2.6 : 1.8;
   return (
     <group ref={group}>
       <mesh ref={lockRing} rotation-x={-Math.PI / 2} position-y={0.1} visible={false} renderOrder={10}><ringGeometry args={[ENEMY_TYPES[kind].radius + 0.45, ENEMY_TYPES[kind].radius + 0.75, 3]} /><meshBasicMaterial color="#ff3b4a" transparent opacity={0.95} depthTest={false} /></mesh>
       {kind === 'slime' && slimeMesh()}
       {kind === 'golem' && golemMesh()}
+      {kind === 'colosso' && <group scale={2.6}>{golemMesh()}<pointLight color="#ff6a1a" intensity={40} distance={30} position-y={3} /><mesh position-y={2.2}><icosahedronGeometry args={[1.5, 1]} /><meshBasicMaterial color="#ff5a1a" transparent opacity={0.25} depthWrite={false} /></mesh></group>}
       {kind === 'esqueleto' && near && <group scale={1.1}><Avatar look={SKELETON} armed="espada" getAnim={() => (enemies[index].state === 'chase' || enemies[index].state === 'return' ? 'Running_A' : enemies[index].state === 'windup' ? '1H_Melee_Attack_Chop' : 'Idle')} /></group>}
       {(kind === 'guarda' || kind === 'inquisidor') && near && (
         <group scale={kind === 'inquisidor' ? 1.4 : 1.1}>
@@ -292,6 +310,9 @@ export function Combat() {
         else if (active) enemies[i] = { ...e, home: [e.x, e.z], hp: e.hp };
       }
     }
+    { const ms = worldClock.meteor, e = enemies[BOSS_I], ev = ms?.event ?? null, want = !!ev && (ms!.phase === 'boss') && !bossDone.has(ev) && !useUi.getState().character?.events?.[ev];
+      if (want && e.state === 'dead' && e.respawn > 1e8) { enemies[BOSS_I] = { ...spawnEnemy('boss', 'colosso', CRATER.x, CRATER.z), state: 'idle' }; emit(CRATER.x, 2, CRATER.z, 80, { color: '#ff8a3a', speed: 9, life: 1.4, gravity: 2 }); useUi.getState().set({ banner: 'O Colosso Meteórico despertou na cratera!' }); setTimeout(() => useUi.getState().set({ banner: null }), 7000); }
+      else if (!want && e.state !== 'dead') enemies[BOSS_I] = { ...e, state: 'dead', respawn: 1e9 }; }
     enemies.forEach((e, i) => { const k = knock[i]; if (k.vx || k.vz) { if (e.state !== 'dead') enemies[i] = { ...e, x: e.x + k.vx * dt, z: e.z + k.vz * dt }; k.vx *= Math.max(0, 1 - 7 * dt); k.vz *= Math.max(0, 1 - 7 * dt); if (Math.abs(k.vx) + Math.abs(k.vz) < 0.05) { k.vx = 0; k.vz = 0; } } });
     document.documentElement.classList.toggle('foresight', combat.slowT > 0);
     enemies.forEach((e, i) => {
