@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Character } from '../game/Character';
 import { FAMILIES } from '@engine/birth';
 import { Roulette } from './Roulette';
+import './roulette.css';
 import { CLASS_LABEL, friendly, supabase, TERMS_VERSION, type Character as Person } from './supabase';
 
 function Stage({ model }: { model: Person['traits']['modelo'] }) {
@@ -38,12 +39,19 @@ function Cinematic({ c, onEnter }: { c: Person; onEnter: () => void }) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (step >= lines.length) return;
-    const t = window.setTimeout(() => setStep(step + 1), 3200);
+    const t = window.setTimeout(() => setStep(step + 1), step === 0 ? 5200 : 3200);
     return () => window.clearTimeout(t);
   }, [step, lines.length]);
   const done = step >= lines.length;
+  const [intro, setIntro] = useState(true);
+  useEffect(() => {
+    // batimentos do coração enquanto os olhos abrem
+    try { const a = new AudioContext(); [0, 1.1, 2.2, 3.3].forEach((t) => [0, 0.22].forEach((d, k) => { const o = a.createOscillator(), g = a.createGain(), at = a.currentTime + t + d; o.frequency.value = 55; g.gain.setValueAtTime(k ? 0.12 : 0.2, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.25); o.connect(g).connect(a.destination); o.start(at); o.stop(at + 0.26); })); } catch { /* sem áudio */ }
+    const t = window.setTimeout(() => setIntro(false), 4800); return () => window.clearTimeout(t);
+  }, []);
   return (
     <div className="cinema">
+      {intro && <><div className="birth-blur" /><div className="birth-eyes" /><div className="birth-beat" /></>}
       <Canvas dpr={[1, 1.5]} camera={{ fov: 45 }}><Stage model={c.traits.modelo} /></Canvas>
       {done ? (
         <div className="certificate card"><h2>{c.first_name} {c.surname}</h2><Sheet c={c} />
