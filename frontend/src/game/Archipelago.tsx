@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
+import grassUrl from '../assets/grass-tile.jpg';
 import * as THREE from 'three';
 import { BRIDGES, BRIDGE_HALF_WIDTH, ISLANDS, scatter, type Island, type Theme } from '@engine/islands';
 import { daylight, sunElevation } from '@engine/daynight';
@@ -111,13 +112,17 @@ function Sea() {
   return <mesh rotation-x={-Math.PI / 2} position-y={-1.8} material={material}><planeGeometry args={[1800, 1800, q.waterDetail ? 220 : 160, q.waterDetail ? 220 : 160]} /></mesh>;
 }
 
+const grassTex = (() => { const t = new THREE.TextureLoader().load(grassUrl); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+
 function IslandGround({ island }: { island: Island }) {
   const q = useQ();
   const mats = useMemo(() => {
     if (!q.proceduralTextures) return { top: new THREE.MeshLambertMaterial({ color: island.ground }), sand: new THREE.MeshLambertMaterial({ color: '#e8d49a' }) };
     const mk = (name: keyof typeof GROUND_SURFACES, rep: number, color: string) => { const t = makeSurface(GROUND_SURFACES[name]); const m = t.map.clone(), n = t.normal.clone(); [m, n].forEach((x) => { x.repeat.set(rep, rep); x.needsUpdate = true; });
       return new THREE.MeshStandardMaterial({ map: m, normalMap: q.normalMaps ? n : null, roughness: 0.92, color }); };
-    return { top: mk(THEME_SURFACE[island.theme] ?? 'grama', island.r / 6, island.theme === 'cidade' ? island.ground : '#ffffff'), sand: mk('areia', island.r / 5, '#ffffff') };
+    const refGrass = island.theme === 'cidade' || island.theme === 'floresta';
+    const topRef = refGrass ? (() => { const m = grassTex.clone(); m.repeat.set(island.r / 5, island.r / 5); m.needsUpdate = true; return new THREE.MeshStandardMaterial({ map: m, roughness: 1, color: island.theme === 'cidade' ? '#d8e8d0' : '#ffffff' }); })() : null;
+    return { top: topRef ?? mk(THEME_SURFACE[island.theme] ?? 'grama', island.r / 6, island.theme === 'cidade' ? island.ground : '#ffffff'), sand: mk('areia', island.r / 5, '#ffffff') };
   }, [q.proceduralTextures, q.normalMaps, island]);
   return (
     <group position={[island.x, 0, island.z]}>

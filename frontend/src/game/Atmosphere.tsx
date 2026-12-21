@@ -6,7 +6,7 @@ import { PLAZA } from '@engine/world';
 import { meteorState, worldTime } from '@engine/events';
 import { player, useQ, useUi, worldClock } from '../store';
 
-const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894'), OMEN = new THREE.Color('#8a2a1c');
+const NIGHT = new THREE.Color('#0d1433'), DAY = new THREE.Color('#8ec9f0'), DUSK = new THREE.Color('#f0965a'), GREY = new THREE.Color('#7d8894'), OMEN = new THREE.Color('#8a2a1c'), MIST = new THREE.Color('#dfe6ee'), WARM = new THREE.Color('#ffb070'), SUNSET = new THREE.Color('#ff8a3c');
 
 function Rain() {
   const ref = useRef<THREE.LineSegments>(null);
@@ -90,14 +90,24 @@ export function Atmosphere() {
     scene.background = sky;
     if (!scene.fog) scene.fog = new THREE.Fog(sky, 60, 520);
     const fog = scene.fog as THREE.Fog;
-    fog.color.copy(sky); fog.near = rain ? 15 : 80; fog.far = rain ? 110 : 560;
+    // neblina por horário: manhã bem enevoada, entardecer quente, noite azulada e mais curta
+    const dawn = Math.max(0, 1 - Math.abs(hour.current - 6.5) / 2.2), dusk = Math.max(0, 1 - Math.abs(hour.current - 18) / 1.8);
+    fog.color.copy(sky).lerp(MIST, dawn * 0.55).lerp(WARM, dusk * 0.35);
+    fog.near = rain ? 15 : 80 - dawn * 55 - (1 - light) * 30; fog.far = rain ? 110 : 560 - dawn * 330 - dusk * 90 - (1 - light) * 140;
+    sky.lerp(fog.color, 0.5);
     if (sun.current) {
       sunTarget.position.set(player.x, 0, player.z);
       sun.current.position.set(player.x + Math.cos((hour.current / 24) * Math.PI * 2) * 20, 8 + Math.abs(el) * 30, player.z + 14);
       sun.current.intensity = (el > 0 ? 2.2 * light : 0.7) * (rain ? 0.4 : 1);
-      sun.current.color.set(el > 0 ? '#fff2d8' : '#8fa6ff');
+      // luz da lua: vem do lado oposto ao sol, azulada e mais forte que antes; o pôr do sol é laranja e baixo
+      const low = Math.max(0, 1 - Math.abs(el) * 3.2);
+      if (el > 0) sun.current.color.set('#fff2d8').lerp(SUNSET, low); else sun.current.color.set('#8fb0ff');
+      if (el <= 0) { sun.current.position.set(player.x - Math.cos((hour.current / 24) * Math.PI * 2) * 20, 14 + Math.abs(el) * 24, player.z - 14); sun.current.intensity = 1.05 * (rain ? 0.4 : 1); }
     }
-    if (hemi.current) hemi.current.intensity = 0.8 + light * 0.6;
+    if (hemi.current) {
+      hemi.current.intensity = 0.7 + light * 0.6 + (light < 0.3 ? 0.15 : 0);
+      hemi.current.color.set('#8fa6ff').lerp(new THREE.Color('#cfe4ff'), light).lerp(SUNSET, Math.max(0, 1 - Math.abs(el) * 3.5) * 0.45);
+    }
     if (lamps.current) lamps.current.visible = light < 0.45;
     if (stars.current) { stars.current.visible = light < 0.2 && !rain; stars.current.position.set(player.x, 0, player.z); }
   });
