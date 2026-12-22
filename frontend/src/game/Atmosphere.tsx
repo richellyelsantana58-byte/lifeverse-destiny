@@ -69,7 +69,9 @@ export function Atmosphere() {
   useFrame((_, dt) => {
     // O painel pode saltar o relógio; depois ele segue daqui.
     const ui = useUi.getState();
-    const nowMs = Date.now() + worldClock.offsetMs, ms = meteorState(nowMs);
+    const nowMs = Date.now() + worldClock.offsetMs;
+    let ms = meteorState(nowMs);
+    if (worldClock.force && worldClock.force.until > Date.now()) ms = { ...ms, phase: 'boss', event: worldClock.force.event };
     worldClock.meteor = ms;
     if (ms.phase !== ui.meteor) ui.set({ meteor: ms.phase });
     if (ui.character) hour.current = worldTime(nowMs).hour; // online: relógio único do mundo, igual para todos

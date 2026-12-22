@@ -31,6 +31,7 @@ import { npcStates } from '../game/Npcs';
 import { bindControls } from './controls';
 import { setAmbience } from './audio';
 import { GuildPanel, RankingPanel } from './Ranking';
+import { Banned, WorldSync } from './WorldSync';
 import { AccountMenu } from '../account/AccountMenu';
 
 const HINTS: ActionId[] = ['up', 'run', 'jump', 'attack', 'skill', 'ultimate', 'transform', 'dodge', 'lock', 'cycle', 'interact', 'observe', 'aura', 'sovereign', 'stats', 'inventory', 'map', 'hud'];
@@ -326,7 +327,7 @@ function PanelView({ panel }: { panel: Exclude<Panel, null> }) {
 }
 
 export function Hud() {
-  const { ready, panel, prompt, dialog, meteor, banner, hour, rain, sound, running, touchUi, set } = useUi();
+  const { ready, panel, prompt, dialog, meteor, banner, announcement, hour, rain, sound, running, touchUi, set } = useUi();
   const name = useUi((s) => s.character?.first_name);
   const hasAccount = useUi((s) => !!s.character);
   const pts = useUi((s) => pointsLeft(s.character?.level ?? 1, s.character ? (s.character.stats ?? {}) : s.demoStats));
@@ -370,7 +371,10 @@ export function Hud() {
         <button onClick={open('character')}><Icon name="menu" /><span>Menu</span></button>
       </nav>
       {panel && <PanelView panel={panel} />}
+      <WorldSync />
+      <Banned />
       {banner && <div className="banner">{banner}</div>}
+      {announcement && <div className="announce">📢 {announcement}</div>}
       {meteor !== 'none' && <div className="meteorbar">{meteor === 'warning' ? '☄ O céu avisa: um meteoro vai cair em breve!' : meteor === 'falling' ? '☄ O METEORO ESTÁ CAINDO!' : '☄ Colosso Meteórico na cratera (nordeste da Aurora)'}</div>}
       {dialog && <div className="dialog"><b>{dialog.name}</b><p>{dialog.text}</p></div>}
       <Overlays />

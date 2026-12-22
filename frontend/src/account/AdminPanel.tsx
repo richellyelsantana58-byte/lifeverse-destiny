@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendly, supabase } from './supabase';
 import { rankOrder } from '@engine/powers';
+import { Audit, Guilds, Overview as Dashboard, Players, World, type Call } from './AdminWorld';
+
+const TABS = [['geral', 'Visão geral'], ['jogadores', 'Jogadores'], ['mundo', 'Mundo'], ['poderes', 'Poderes'], ['guildas', 'Guildas'], ['auditoria', 'Auditoria']] as const;
 
 interface Row { id: number; name: string; rank: string; element: string; active: boolean; weight: number; event_id: string | null; series: string | null; archetype: string | null; holders: number }
 interface Overview { ranks: { code: string; name: string; weight: number }[]; powers: Row[]; draws: { created_at: string; rank: string; power: string; roll: number; character: string }[]; players: number }
@@ -44,6 +47,12 @@ export function AdminPanel() {
     if (error) { if (/SEM_PERMISSAO/.test(error.message)) setNeed2fa(true); else setMsg(friendly(error.message)); return null; }
     setMsg(''); return data;
   }, []);
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>('geral');
+  const run = useCallback<Call>(async (fn, args) => {
+    const { data, error } = await supabase!.rpc(fn, args);
+    if (error) { if (/SEM_PERMISSAO/.test(error.message)) setNeed2fa(true); else setMsg(friendly(error.message)); return { ok: false, data: null }; }
+    setMsg(''); return { ok: true, data };
+  }, []);
   const load = useCallback(async () => { const d = await call('admin_overview'); if (d) { setNeed2fa(false); setData(d as Overview); } }, [call]);
   useEffect(() => { void load(); }, [load]);
   if (need2fa) return <Mfa onOk={async () => { await supabase!.auth.refreshSession(); void load(); }} />;
@@ -51,7 +60,14 @@ export function AdminPanel() {
   const act = async (fn: string, args: Record<string, unknown>) => { if (await call(fn, args) !== null || true) void load(); };
   return (
     <div className="admin">
-      <small>{data.players} jogadores · {data.powers.length} poderes</small>
+      <div className="tabs">{TABS.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setMsg(''); setTab(id); if (id === 'poderes') void load(); }}>{label}</button>)}</div>
+      {msg && <p className="msg">{msg}</p>}
+      {tab === 'geral' && <Dashboard call={run} />}
+      {tab === 'jogadores' && <Players call={run} />}
+      {tab === 'mundo' && <World call={run} />}
+      {tab === 'guildas' && <Guilds call={run} />}
+      {tab === 'auditoria' && <Audit call={run} />}
+      {tab === 'poderes' && <>
       <b>Probabilidade dos ranks (peso)</b>
       <div className="row">{data.ranks.map((r) => <label key={r.code}>{r.code}<input type="number" min={0} max={100} step={0.5} defaultValue={r.weight} style={{ width: 56 }}
         onBlur={(e) => { if (Number(e.target.value) !== Number(r.weight)) void act('admin_set_rank_weight', { code: r.code, weight: Number(e.target.value) }); }} /></label>)}</div>
@@ -67,7 +83,6 @@ export function AdminPanel() {
         <input placeholder="Evento (opcional)" value={form.event_id} onChange={(e) => setForm({ ...form, event_id: e.target.value })} style={{ width: 120 }} />
         <button disabled={!form.name || !form.description} onClick={async () => { if (await call('admin_upsert_power', { p: form }) !== null) { setForm({ ...form, name: '', description: '' }); void load(); } }}>Criar</button>
       </div>
-      {msg && <p className="msg">{msg}</p>}
       <b>Catálogo</b>
       <table><thead><tr><th>Poder</th><th>Rank</th><th>Peso</th><th>Donos</th><th /></tr></thead><tbody>
         {data.powers.map((p) => <tr key={p.id} style={{ opacity: p.active ? 1 : 0.5 }}>
@@ -80,6 +95,7 @@ export function AdminPanel() {
       </tbody></table>
       <b>Últimos sorteios</b>
       <ul>{data.draws.map((d, i) => <li key={i}><span>{d.character}</span><small>{d.rank} · {d.power}</small></li>)}</ul>
+      </>}
     </div>
   );
 }
